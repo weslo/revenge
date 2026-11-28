@@ -1,7 +1,7 @@
 # CurseForge listing
 
 Revenge is on CurseForge as **Easy Revenge**, project ID **1836789**
-(https://www.curseforge.com/wow/addons/easy-revenge, visible once a moderator approves it).
+(https://www.curseforge.com/wow/addons/easy-revenge), approved on 2026-11-28.
 This is what the listing says, for editing it later in CurseForge's author dashboard.
 The logo is [logo.png](logo.png), 400×400 as CurseForge asks, drawn by `tools/make_logo.py`.
 
@@ -32,26 +32,40 @@ PvP as the main category, with Map & Minimap and Tooltip as extras (up to four).
 
 ## Source
 
-The GitHub link is https://github.com/weslo/revenge, with issues at
+On the **Source** tab, the source code is on GitHub at https://github.com/weslo/revenge, and
+automatic packaging is off (see [Later releases](#later-releases)). The description sends reports to
 https://github.com/weslo/revenge/issues. Comments on CurseForge are off.
 
 ## The first file
 
-CurseForge reviews a new project only once it has a file. Upload the newest release's zip
-(`Revenge-v0.5.0-forever.zip` as of v0.5.0, from https://github.com/weslo/revenge/releases/latest) on
-the project's **Files** tab:
+CurseForge reviews a new project only once it has a file, so the first one, `v0.5.0-forever`, was
+uploaded by hand on the project's **Files** tab, from the v0.5.0 release's zip:
 - **Game version:** WoW Forever, 1.60.1.
 - **Release type:** Release.
-- **Changelog:** that version's section of [CHANGELOG.md](../../CHANGELOG.md).
+- **Changelog:** v0.5.0's section of [CHANGELOG.md](../../CHANGELOG.md).
+
+A moderator approved the project and that file on 2026-11-28. Every file after it comes from CI.
 
 ## Later releases
 
 Each pushed version tag uploads to CurseForge from CI, after the GitHub release
-(`.github/workflows/build.yml`). The packager reads the project from `## X-Curse-Project-ID` in
-`RevengeTracker/RevengeTracker.toc`. It needs a CurseForge API token, which the owner creates at
-https://authors.curseforge.com/#/settings/api-tokens and stores as the repository secret
-`CF_API_TOKEN`; without it, the upload is skipped. Don't also turn on CurseForge's own packaging
-webhook, or each release would be uploaded twice.
+(`.github/workflows/build.yml`); `v0.5.1` was the first, on 2026-11-28. The packager reads the
+project from `## X-Curse-Project-ID` in `RevengeTracker/RevengeTracker.toc`, and names the file like
+the GitHub zip (for example `v0.5.1-forever`), for WoW Forever 1.60.1 (from the TOC's interface,
+16001). Each new file is Under Review on the **Files** tab until a moderator approves it; only then
+does it show on the project page and in the CurseForge app.
+
+The upload needs a CurseForge API token, created at https://authors.curseforge.com/#/settings/api-tokens
+and stored as the repository secret `CF_API_TOKEN`; without it, the upload is skipped. To replace it,
+copy the new token and run this in PowerShell, which reads it from the clipboard without showing it:
+
+    gh secret set CF_API_TOKEN --repo weslo/revenge --body (Get-Clipboard)
+
+Pasting into `gh secret set`'s hidden prompt once stored an empty value. If the token stops working,
+the CurseForge step fails, but the GitHub release is already out by then.
+
+Don't also turn on CurseForge's automatic packaging (the **Source** tab) or its packaging webhook, or
+each release would be uploaded twice.
 
 ## Description
 
