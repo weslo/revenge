@@ -96,8 +96,8 @@ jobs:
 
       # CurseForge gets a step of its own, after the GitHub release, because the packager
       # stops every other upload when CurseForge's fails. The project is the
-      # X-Curse-Project-ID in RevengeTracker.toc. Until the owner stores the CF_API_TOKEN
-      # secret, the packager skips the upload and this step only rebuilds the zip.
+      # X-Curse-Project-ID in RevengeTracker.toc, and the token is the CF_API_TOKEN secret.
+      # Without the secret, the packager skips the upload and this step only rebuilds the zip.
       - name: Package and upload to CurseForge
         uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         with:

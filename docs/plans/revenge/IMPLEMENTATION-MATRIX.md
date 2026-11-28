@@ -2,7 +2,7 @@
 
 - Requirements: [REQUIREMENTS.md](REQUIREMENTS.md)
 - Integration owner: Claude (the session building the addon)
-- Updated: 2026-11-27, after S19 (the diagnostic log) was built and released as `v0.5.0`; work is tracked in GitHub Issues (see the build order)
+- Updated: 2026-11-28, after #25 put Revenge on CurseForge as "Easy Revenge" and `v0.5.1` was released there and on GitHub; work is tracked in GitHub Issues (see the build order)
 - Evidence directory: `docs/plans/revenge/evidence/` (screenshots, Bugsy exports, test notes)
 
 ## Implementation coverage
@@ -75,12 +75,12 @@ Validation statuses: `pass`, `fail`, `not run`, `not applicable` (with reason), 
 
 ## Resume checkpoint
 
-- Updated by / at: Claude, 2026-11-27 (S19, the diagnostic log)
-- Repository / branch: `C:\Users\wesle\Documents\GitHub\revenge`, GitHub `weslo/revenge` (public). GitHub `main` has the plan, the mock-up, S01 to S04 (squash `fb6ec6c`, pull request #16) and S11 (squash `2857836`, pull request #17), tagged `v0.1.0` and released. S05 merged (pull request #19) and released as `v0.2.0`. S06 to S12 merged (pull request #21) and released as `v0.3.0`. S14 to S18 merged (pull request #22, for #11 to #15, DEC-031) and released as `v0.4.0`. S19 (the diagnostic log) merged (pull request #24, for #23, DEC-033) and released as `v0.5.0`. Local `main` follows `origin/main`
+- Updated by / at: Claude, 2026-11-28 (#25, CurseForge)
+- Repository / branch: `C:\Users\wesle\Documents\GitHub\revenge`, GitHub `weslo/revenge` (public). GitHub `main` has the plan, the mock-up, S01 to S04 (squash `fb6ec6c`, pull request #16) and S11 (squash `2857836`, pull request #17), tagged `v0.1.0` and released. S05 merged (pull request #19) and released as `v0.2.0`. S06 to S12 merged (pull request #21) and released as `v0.3.0`. S14 to S18 merged (pull request #22, for #11 to #15, DEC-031) and released as `v0.4.0`. S19 (the diagnostic log) merged (pull request #24, for #23, DEC-033) and released as `v0.5.0`. #25 (CurseForge, DEC-034) merged (pull request #26) and released as `v0.5.1`: CurseForge project 1836789, "Easy Revenge", approved 2026-11-28, with `v0.5.1` the first file uploaded from CI. Local `main` follows `origin/main`
 - Workflow (DEC-026): one GitHub Issue per increment. Each is built on a branch `feature/<issue>-<short-name>` cut from the latest `main`, committed and pushed at clear deliverable steps, and opened as a pull request that closes its Issue. The user reviews and merges; the agent merges only when asked. Start the next branch after the previous pull request merges, from the new `main`
 - Exact HEAD revision: see `git log -1` on the current branch
 - Working tree: clean after each commit
-- Last completed slice: S19, released as `v0.5.0` (2026-11-27)
+- Last completed slice: S19, released as `v0.5.0` (2026-11-27). Since then, #25 published it on CurseForge (`v0.5.1`, 2026-11-28)
 - Last verified state: S01, S03 and S04 in game (V-002, V-004, V-005 pass, 2026-11-25); S02 with test kills only (V-003 is #2). Organic evidence in the user's saved data (read 2026-11-27): six of the user's own deaths to players, recorded in Wetlands on 2026-11-25 with exact times and positions (V-003's main part, if they were world PvP; its instance and Bugsy parts unchecked), and seven guildmates' deaths from Revenge Book over the guild channel (V-015, in part). Bugsy held no errors from Revenge
 - Current slice and pending edits: none; every planned slice is built. Both folders are linked into the game with junctions: `_forever_\Interface\AddOns\RevengeTracker` → `RevengeTracker\` and `_forever_\Interface\AddOns\RevengeTracker_OtherAddons` → `RevengeTracker_OtherAddons\` (since 2026-11-26) in this repo, so a `/reload` loads whichever branch is checked out. Never remove, replace or install over either junction: deleting through one deletes the repo's files
 - Next executable action: with the log on (`/revenge log on`), the in-game checks (V-003, V-006 to V-011, V-013, V-015 to V-020) over time as the user plays, reviewed with `tools/review_log.py` (DEC-031, DEC-033). #2 waits for a real PvP death
