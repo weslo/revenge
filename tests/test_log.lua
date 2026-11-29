@@ -187,6 +187,18 @@ test("sharing: what goes out, what comes in by which route, and what's dropped a
     eq(One("in", "whisper"), "dropped a whisper from Stranger, who isn't an online friend")
 end)
 
+-- #34: the log didn't say why messages waited.
+test("sending that waits says why, once, and when it resumes", function()
+    LogOn(ANNA)
+    Mock.inInstance = true
+    Mock.Advance(120)
+    eq(One("out", "sending waits"), "sending waits: in an instance; 1 messages waiting")
+    Mock.inInstance = false
+    Mock.Advance(30)
+    ok(One("out", "sending resumes"):find("^sending resumes after %d+ %a+; 1 messages waiting$"))
+    ok(One("out", "hello to the guild"))
+end)
+
 test("alerts say how they showed; tooltips and skulls once per player; pins once per map and count", function()
     local ns = LogOn()
     KillOnMe(ns)

@@ -216,6 +216,13 @@ function Protocol.Hello(sender, since, version)
     return Join(fields)
 end
 
+-- A live kill message (K) as the same kill in a catch-up (R): it's taken in the same
+-- way, without the alert for a death just now. Any other text is returned as it is.
+function Protocol.AsCatchUp(text)
+    if text:sub(1, 2) == "K" .. SEP then return "R" .. text:sub(2) end
+    return text
+end
+
 -- A kill as messages: kind "K" (live) or "R" (answer). More killers than fit in one
 -- message go in further messages with the same id. Returns a list (empty if the kill
 -- can't be sent: no usable sender name, or no killer with a full name).

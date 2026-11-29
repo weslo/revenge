@@ -417,6 +417,41 @@ test("sending waits out combat and the game's lockdown, and backs off when throt
     eq(ns.Share.QueueLength(), 0)
 end)
 
+-- #34: a long wait in a dungeon used to drop everything queued before it.
+test("a long wait in an instance drops none of your hellos or deaths; a late death goes as catch-up", function()
+    local ns = LoadAs(ANNA)
+    AnnaDies()                       -- killed at a dungeon's door...
+    Mock.inInstance = true           -- ...and in as a ghost before the message went
+    eq(#Sent(11 * 60), 0, "nothing goes in the instance, the guild hello neither")
+    eq(ns.Share.QueueLength(), 2, "both wait")
+    Mock.inInstance = false
+    local sent = Sent(30)
+    eq(#OfType(sent, "H"), 1, "the hello goes once you're out")
+    eq(#OfType(sent, "K"), 0, "the death, over 10 minutes old by now, doesn't go live...")
+    eq(#OfType(sent, "R"), 1, "...but as a catch-up, stored without an alert")
+    eq(ns.Share.QueueLength(), 0)
+end)
+
+test("an answer to someone's hello still lapses after 10 minutes of waiting", function()
+    local ns = LoadAs(ANNA)
+    AnnaDies()
+    Sent(30)                         -- her death and hello go
+    Mock.inInstance = true
+    Mock.Deliver(Hello("Mira Thornwood", "1-0000MIRA", Mock.now - 86400), "Mira")
+    eq(#Sent(11 * 60), 0)
+    Mock.inInstance = false
+    eq(#Sent(30), 0, "dropped: Mira can ask again")
+    eq(ns.Share.QueueLength(), 0)
+end)
+
+test("a guild hello the game drops is said again at the next chance", function()
+    LoadAs(ANNA)
+    Mock.sendResults = { 9, 9, 9, 9, 9 }   -- a general error, five times over
+    eq(#OfType(Sent(120), "H"), 0, "the hello failed and was dropped")
+    Mock.Fire("PLAYER_GUILD_UPDATE", "player")
+    eq(#OfType(Sent(30), "H"), 1, "said again")
+end)
+
 test("a burst goes out at once, then one message a second", function()
     local ns = LoadAs(ANNA)
     for i = 1, 12 do
