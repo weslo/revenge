@@ -1,6 +1,6 @@
 # Revenge changelog
 
-## Unreleased
+## v0.6.0
 
 - `/revenge demo` shows off everything Revenge does, on your current target, with no guildmate or
   friend needed: their tooltip lists kills on you and on two made-up players, Mira and Tavish, and
