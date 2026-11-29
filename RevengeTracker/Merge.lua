@@ -65,14 +65,14 @@ end
 
 -- Whether two of Revenge's own records are separate deaths (#33). Yours come from the
 -- death recap (Deaths.lua), one per death: the same recap read twice has the same
--- newest-hit time, and any other is another death. A /revenge test kill is never one of
--- your real deaths, though a test repeated on the same player stays one test kill.
--- Another Revenge user's deaths each carry their own origin. Reports from other sources
--- carry neither, so the usual rule decides for them.
+-- newest-hit time, and any other time is another death (a /revenge test kill's too).
+-- A test repeated on the same player stays one test kill. Another Revenge user's
+-- deaths each carry their own origin. Reports from other sources carry neither, so
+-- the usual rule decides for them.
 local function SeparateRevengeDeaths(kill, report)
     if kill.sources.self and report.sources and report.sources.self then
         if kill.test and report.test then return false end
-        return kill.at ~= report.at or (kill.test or false) ~= (report.test or false)
+        return kill.at ~= report.at
     end
     return report.origin ~= nil and kill.origins ~= nil and not kill.origins[report.origin]
 end

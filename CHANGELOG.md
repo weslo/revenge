@@ -4,6 +4,9 @@
 
 - Opening the world map during combat no longer sets off "action blocked" errors from Revenge in
   error catchers such as Bugsy, two for every skull on the map. The skulls show and work as before.
+- Dying again soon after, to the same player (resurrected and killed again within 2 minutes), now
+  counts as a second death. Before, the two counted as one, so tooltips showed too few kills and the
+  second death wasn't shared with your guild and friends.
 
 ## v0.6.0
 
