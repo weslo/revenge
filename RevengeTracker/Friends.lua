@@ -213,6 +213,11 @@ function Friends.SetHelloed(route)
     helloed[route.key] = true
 end
 
+-- Our hello to them was dropped (Share.lua), so it's said again when they say theirs.
+function Friends.ForgetHello(route)
+    helloed[route.key] = nil
+end
+
 -- Online friends who run Revenge, as routes.
 function Friends.Peers()
     local list = {}

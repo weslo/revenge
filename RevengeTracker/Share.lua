@@ -69,17 +69,50 @@ local function Names(identities) return ns.Diagnostics.Names(identities) end
 
 ---------------------------------------------------------------------------
 -- The send queue: up to BURST at once, then PER_SECOND; waits out combat,
--- instances and the game's chat lockdown; backs off when throttled.
+-- instances and the game's chat lockdown; backs off when throttled. A message that
+-- waits over QUEUE_TTL is dropped, but for hellos and your own data the time spent
+-- waiting out a hold doesn't count (#34): they go once it ends.
 ---------------------------------------------------------------------------
 local queue, pumpScheduled = {}, false
 local tokens, refilledAt = BURST, nil
+local holdSince                  -- ns.Now() when sending began to wait out a hold, or nil
 local RESULT = (Enum and Enum.SendAddonMessageResult) or {}
 
-local function Held()
-    if Try(InCombatLockdown) then return true end
-    if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and Try(C_ChatInfo.InChatMessagingLockdown) then return true end
-    if Try(IsInInstance) then return true end
-    return false
+-- Why nothing can be sent now, or nil.
+local function HeldBy()
+    if Try(InCombatLockdown) then return "in combat" end
+    if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and Try(C_ChatInfo.InChatMessagingLockdown) then
+        return "the game's chat lockdown"
+    end
+    if Try(IsInInstance) then return "in an instance" end
+    return nil
+end
+
+local function Duration(seconds)
+    if seconds < 120 then return ("%d seconds"):format(seconds) end
+    return ("%d minutes"):format(math.floor(seconds / 60 + 0.5))
+end
+
+-- The hold is over. What may wait one out (Enqueue's keep) gets back the time it
+-- waited. A death of yours that's over QUEUE_TTL old by now goes as a catch-up, so
+-- it's stored without the alert that a death just now pops up.
+local function EndHold(now)
+    local held = now - holdSince
+    holdSince = nil
+    for _, item in ipairs(queue) do
+        if item.keep then
+            item.queued = item.queued + held
+            if now - item.first > QUEUE_TTL then item.text = Protocol.AsCatchUp(item.text) end
+        end
+    end
+    ns.Log("out", "sending resumes after %s; %d messages waiting", Duration(held), #queue)
+end
+
+-- Drops the first message, with a line for the log; a hello's onDrop lets it be said again.
+local function DropFirst(item, ...)
+    table.remove(queue, 1)
+    ns.Log("out", ...)
+    if item.onDrop then Try(item.onDrop) end
 end
 
 -- "ok", "throttle", "retry" or "drop", from pcall(send, ...).
@@ -115,16 +148,24 @@ end
 
 Pump = function()
     pumpScheduled = false
+    if not queue[1] then return end
+    local now = ns.Now()
+    local why = HeldBy()
+    if why then
+        if not holdSince then
+            holdSince = now
+            ns.Log("out", "sending waits: %s; %d messages waiting", why, #queue)
+        end
+        return Schedule(HOLD_RETRY)
+    end
+    if holdSince then EndHold(now) end
     local clock = GetTime()
     tokens = math.min(BURST, tokens + (clock - (refilledAt or clock)) * PER_SECOND)
     refilledAt = clock
     while queue[1] do
         local item = queue[1]
-        if ns.Now() - item.queued > QUEUE_TTL then
-            table.remove(queue, 1)
-            ns.Log("out", "a message to %s waited over %d minutes and was dropped", RouteText(item), QUEUE_TTL / 60)
-        elseif Held() then
-            return Schedule(HOLD_RETRY)
+        if now - item.queued > QUEUE_TTL then
+            DropFirst(item, "a message to %s waited over %d minutes and was dropped", RouteText(item), QUEUE_TTL / 60)
         elseif tokens < 1 then
             return Schedule((1 - tokens) / PER_SECOND)
         else
@@ -133,14 +174,12 @@ Pump = function()
                 table.remove(queue, 1)
                 tokens = tokens - 1
             elseif outcome == "drop" then
-                table.remove(queue, 1)
                 ns.Debug("share: the game refused a message")
-                ns.Log("out", "the game refused a message to %s", RouteText(item))
+                DropFirst(item, "the game refused a message to %s", RouteText(item))
             else
                 item.tries = item.tries + 1
                 if item.tries >= TRIES then
-                    table.remove(queue, 1)
-                    ns.Log("out", "a message to %s failed %d times and was dropped", RouteText(item), TRIES)
+                    DropFirst(item, "a message to %s failed %d times and was dropped", RouteText(item), TRIES)
                 else
                     if outcome == "throttle" then tokens = 0 end
                     return Schedule(BACKOFF * 2 ^ (item.tries - 1))
@@ -150,18 +189,23 @@ Pump = function()
     end
 end
 
-local function Enqueue(text, route)
+-- Queues a text for a route. opts.keep: a hello or your own data, which may wait out
+-- a hold however long it lasts; opts.onDrop: called if it's dropped all the same.
+local function Enqueue(text, route, opts)
     if not (text and route) or #queue >= QUEUE_MAX then return false end
     if route.channel == "BN" then
         if not BattleNetSend() then return false end
     elseif not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then
         return false
     end
+    local now = ns.Now()
     queue[#queue + 1] = { text = text, channel = route.channel, target = route.target, name = route.name,
-                          queued = ns.Now(), tries = 0 }
+                          queued = now, first = now, tries = 0,
+                          keep = opts and opts.keep, onDrop = opts and opts.onDrop }
     Schedule(0)
     return true
 end
+local KEEP = { keep = true }
 
 function Share.QueueLength()
     return #queue
@@ -187,7 +231,7 @@ local function Broadcast(texts, what)
     for _, route in ipairs(Routes()) do
         reached[#reached + 1] = RouteText(route)
         for _, text in ipairs(texts) do
-            if Enqueue(text, route) then queued = queued + 1 end
+            if Enqueue(text, route, KEEP) then queued = queued + 1 end
         end
     end
     if #reached == 0 then
@@ -248,7 +292,8 @@ end
 local function SendGuildHello()
     guildHelloScheduled = false
     if guildHelloSent or not Try(IsInGuild) then return end
-    if Enqueue(HelloText(), GUILD) then
+    -- Dropped all the same (the game failed it), it's said again at the next guild update.
+    if Enqueue(HelloText(), GUILD, { keep = true, onDrop = function() guildHelloSent = false end }) then
         guildHelloSent = true
         ns.Log("out", "hello to the guild, asking for what's new since %s", ns.Ago(ns.Now() - Share.HelloSince()))
     end
@@ -262,7 +307,10 @@ end
 
 -- Says hello to one friend (Friends.lua). Returns true if it was queued.
 function Share.HelloTo(route)
-    local queued = Enqueue(HelloText(), route)
+    -- Dropped all the same, it's said again in reply to theirs (OnHello).
+    local queued = Enqueue(HelloText(), route, { keep = true, onDrop = function()
+        if Friends() then Friends().ForgetHello(route) end
+    end })
     if queued then ns.Log("out", "hello to %s", RouteText(route)) end
     return queued
 end

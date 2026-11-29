@@ -85,6 +85,15 @@ test("an online friend gets a hello; once they answer, your deaths reach them by
     eq(live[1].channel, "WHISPER")
 end)
 
+-- #34: a dropped hello used to count as said, so it was never said again.
+test("a hello to a friend that the game drops is said again when they say hello", function()
+    LoadAnna({ MiraFriend() })
+    Mock.sendResults = { 9, 9, 9, 9, 9 }   -- a general error, five times over
+    eq(#Only(Sent(120), "H"), 0, "the hello to Mira failed and was dropped")
+    Mock.Deliver(MiraHello(), "Mira Thornwood", "WHISPER")
+    eq(#Only(Sent(10), "H"), 1, "said again, in reply to hers")
+end)
+
 test("a friend's whispered death is taken; a stranger's whisper isn't", function()
     LoadAnna({ MiraFriend() })
     Mock.Deliver(MiraKill("k1"), "Tavish Brightforge", "WHISPER")   -- not a friend, and not Mira
