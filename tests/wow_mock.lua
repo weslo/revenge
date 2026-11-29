@@ -105,6 +105,11 @@ function W:Show() self.shown = true end
 function W:Hide() self.shown = false end
 function W:SetShown(shown) self.shown = not not shown end
 function W:IsShown() return self.shown end
+-- Protected in combat, as in the game: there the call is blocked (ADDON_ACTION_BLOCKED).
+function W:SetPassThroughButtons(...)
+    if Mock.inCombat then table.insert(Mock.blocked, "SetPassThroughButtons") return end
+    self.passThrough = select("#", ...) > 0 and { ... } or nil
+end
 function W:IsVisible() return self.shown end
 function W:Click() if self.scripts.OnClick then self.scripts.OnClick(self, "LeftButton") end end
 function W:CreateFontString() return NewWidget("FontString", self) end
@@ -200,6 +205,16 @@ MapCanvasPinMixin = {
     UseFrameLevelType = function() end,
     SetPosition = function(self, x, y) self.x, self.y = x, y end,
     ShouldMouseButtonBePassthrough = function(_, button) return button == "RightButton" end,
+    -- As Forever's Blizzard_MapCanvas does it (1.60.1): cleared, then set, on every pin.
+    CheckMouseButtonPassthrough = function(self, ...)
+        self:SetPassThroughButtons()
+        local buttons = {}
+        for i = 1, select("#", ...) do
+            local button = select(i, ...)
+            if self:ShouldMouseButtonBePassthrough(button) then table.insert(buttons, button) end
+        end
+        self:SetPassThroughButtons(unpack(buttons))
+    end,
 }
 WorldMapFrame = NewWidget("Frame")
 WorldMapFrame.AddDataProvider = function(self, provider)
@@ -214,6 +229,7 @@ WorldMapFrame.AcquirePin = function(self, template, ...)
     pin.owningMap = self
     pin:OnLoad()
     pin:OnAcquired(...)
+    pin:CheckMouseButtonPassthrough("RightButton")   -- the game's AcquirePin does, after OnAcquired
     table.insert(Mock.pins, pin)
     return pin
 end
@@ -503,6 +519,7 @@ function Mock.Reset()
     Mock.sounds = {}
     Mock.friendList, Mock.bnFriends, Mock.plates = {}, {}, {}
     Mock.pins, Mock.mapProviders, Mock.shownMap, Mock.menu, Mock.mapRects = {}, {}, nil, nil, {}
+    Mock.blocked = {}
     WorldMapFrame.shown = false
     Mock.inGuild, Mock.inCombat, Mock.chatLockdown = true, false, false
     Mock.maps = { [1431] = "Duskwood", [1433] = "Redridge Mountains" }

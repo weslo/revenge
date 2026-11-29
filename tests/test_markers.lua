@@ -175,3 +175,20 @@ test("pins can be switched off, and wait out combat", function()
     Mock.Fire("PLAYER_REGEN_ENABLED")
     eq(#Mock.pins, 2, "redrawn after")
 end)
+
+-- #32: opening the map in combat makes the game refresh every provider, ours too.
+test("opening the map in combat draws the skulls without a blocked call", function()
+    Setup()
+    Mock.inCombat = true
+    local pins = ByVictim(Mock.ShowMap(1431))
+    eq(count(pins), 2, "drawn in combat, by the game's own refresh")
+    eq(#Mock.blocked, 0, "nothing protected was called")
+    local pin = pins["mira thornwood"]
+    eq(pin.passThrough, nil, "no button passes through, so right-clicks reach the pin")
+    pin:OnMouseClickAction("RightButton")
+    eq(Mock.menu[2].text, "Dismiss kill", "its menu opens")
+    Mock.inCombat = false
+    pins = ByVictim(Mock.ShowMap(1431))
+    eq(#Mock.blocked, 0)
+    eq(pins["mira thornwood"].passThrough, nil, "the same out of combat")
+end)
