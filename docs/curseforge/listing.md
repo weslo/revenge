@@ -67,63 +67,60 @@ the CurseForge step fails, but the GitHub release is already out by then.
 Don't also turn on CurseForge's automatic packaging (the **Source** tab) or its packaging webhook, or
 each release would be uploaded twice.
 
+## Gallery
+
+Screenshots for the project's **Images** tab, one per feature. In game, Print Screen saves to
+`_forever_\Screenshots`; crop each one to the part that matters. Test kills look like real ones on
+tooltips, nameplates and the map, but alerts from them end in "(test)". `/revenge test clear`
+removes them afterwards.
+
+1. **Tooltip:** an enemy's tooltip reading "☠ (3) You, Mira, Tavish". Target a player and type
+   `/revenge test`; for more names, two guildmates target the same player and type
+   `/revenge test share`.
+2. **Details:** the same tooltip with **Shift** held: who, where and how long ago.
+3. **Wanted:** a tooltip reading "Wanted by" a guildmate, after they mark that player with
+   `/revenge add First Last`.
+4. **Killer nearby:** the popup and its chat line when a recent killer comes into view. The popup
+   fades after about 4 seconds.
+5. **Friend killed:** the popup when an enemy kills a guildmate, which a guildmate's
+   `/revenge test share` sends.
+6. **Nameplate:** the skull beside a recent killer's nameplate.
+7. **World map:** skulls where recent deaths happened, one of them hovered. Yours are coral and
+   guildmates' yellow; friends' blue ones come only from real kills, since test kills are shared
+   with the guild alone.
+8. **Settings:** Options › AddOns › Revenge, with the list of recent killers.
+
 ## Description
 
 Paste the text below in the description's Markdown mode. Each paragraph and list item is one
-line, because CurseForge's Markdown shows every line break.
+line, because CurseForge's Markdown shows every line break. Keep every list tight: no blank line
+inside a list and no paragraph under an item. A single loose item makes CurseForge wrap every
+item of that list in a paragraph, which drops each item's text below its bullet.
 
 ---
 
-**Easy Revenge** (just "Revenge" in game) is the simplest way to track world PvP revenge in **World of Warcraft: Forever**. There's nothing to set up: it records who killed you, shares it with your guild and friends automatically, and shows it right on the enemy's tooltip.
+**Easy Revenge** remembers who killed you in world PvP and shares it with your guild and friends. There's nothing to set up. In game it's called **Revenge**.
 
-> ☠ (3) You, Mira, Tavish
+### ⚔️ What it does
 
-It's early and being tested by a small group. Reports are welcome on [GitHub](https://github.com/weslo/revenge/issues).
+- 💀 **Tooltips:** hover an enemy to see who they've killed lately. Hold **Shift** for where and when.
+- 🤝 **Sharing:** guildmates and friends who run Revenge see your killers, and you see theirs.
+- 🎯 **Wanted:** mark a player with `/revenge add First Last`. Your guild and friends see it on their tooltip.
+- 🔔 **Alerts:** a quiet popup when a killer or Wanted player shows up, or when a friend gets killed.
+- 🗺️ **Map:** skulls where you and your friends died.
+- ☠️ **Nameplates:** a small skull next to recent killers.
+- 🧩 **Other addons:** also reads Revenge Book, Grudgekeeper, HeadHunter and Kill on Sight.
 
-### What it does
+Only open-world deaths count, not dungeons, raids or battlegrounds.
 
-- **Your deaths:** when an enemy player kills you in the open world, Revenge records who did it, from the game's death recap. Deaths in dungeons, raids and battlegrounds aren't recorded.
-- **The tooltip:** an enemy's tooltip shows how many recent deaths they caused and whose. Hold **Shift** for the details: who, where and how long ago.
-- **Wanted:** mark a player Wanted with `/revenge add First Last` or from the settings. Your guildmates and friends running Revenge see "Wanted by" your name.
-- **Sharing:** your deaths and Wanted marks reach guildmates, in-game friends and Battle.net friends who run Revenge, and theirs reach you. When you log in, they send what you missed.
-- **Alerts:**
-  - when a recent killer or a Wanted player comes into view;
-  - when an enemy kills a friend or guildmate.
+### 🔒 What it shares
 
-  Each shows as a small, silent popup that fades by itself, and in chat.
-- **Nameplates:** a small skull beside a recent killer's nameplate. The nameplate itself is left alone, whether it's the game's or another addon's.
-- **The world map:** skulls where recent deaths happened: coral for you, blue for friends, yellow for guildmates. Hover one for who and when, or right-click it to dismiss that kill.
-- **Other PvP addons:** what guildmates and friends share through **Revenge Book**, **Grudgekeeper** or **HeadHunter** counts too, and so does your own **Kill on Sight** list. Each death still counts once, however many addons reported it.
+Only your own deaths and the players you mark Wanted, and only with your guild and friends. You can turn each kind of sharing off.
 
-### Settings
+### ⚙️ Settings
 
-Everything is under **Options › AddOns › Revenge**:
-- how long kills show (7 days by default);
-- the details key;
-- the skulls, the map, each alert;
-- each sharing channel, each other addon;
-- a list of recent killers, where you can add or remove players.
+**Options › AddOns › Revenge**, or type `/revenge`.
 
-`/revenge` opens it.
+### 🧪 Early days
 
-### What it shares, and with whom
-
-- **What's shared:** only what's yours: your own deaths (who killed you, where and when) and the players you marked Wanted. Nothing is passed on second-hand, and each channel can be switched off.
-- **Who it's shared with:** guildmates, and friends who run Revenge. Nothing comes from or goes to strangers.
-- **Other addons:** their data is optional, and it's never passed on. If one of them changes its format and stops making sense, Revenge quietly stops reading it for the session.
-
-### Install
-
-The download holds two folders:
-- **`RevengeTracker`** is Revenge itself.
-- **`RevengeTracker_OtherAddons`** is optional. It reads other addons' data, and Revenge loads it only while "Use data from other addons" is on.
-
-### Commands
-
-- `/revenge` opens the settings.
-- `/revenge add First Last` marks a player Wanted by you.
-- `/revenge others` shows which other addons' data is in use; add `on` or `off` to switch it.
-- `/revenge log on` keeps a diagnostic log to look at later; `off` stops it and `clear` empties it.
-- `/revenge test` records a test kill by your target.
-- `/revenge test share` records one and sends it to your guild.
-- `/revenge test clear` removes test kills.
+A small group is testing it. To see it work, target a player and type `/revenge test` (`/revenge test clear` removes it). Report bugs on [GitHub](https://github.com/weslo/revenge/issues).
