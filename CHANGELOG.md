@@ -1,5 +1,10 @@
 # Revenge changelog
 
+## Unreleased
+
+- Opening the world map during combat no longer sets off "action blocked" errors from Revenge in
+  error catchers such as Bugsy, two for every skull on the map. The skulls show and work as before.
+
 ## v0.6.0
 
 - `/revenge demo` shows off everything Revenge does, on your current target, with no guildmate or

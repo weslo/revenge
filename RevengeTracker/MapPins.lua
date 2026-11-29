@@ -5,7 +5,8 @@
 -- Built the way the game's own map pins are (Blizzard_MapCanvas): a data provider on
 -- WorldMapFrame, and pins from the RevengeTrackerKillPinTemplate in Templates.xml.
 -- Kills recorded on a zone also show on the maps that contain it. While you're in
--- combat, changes wait until it ends, so the map is never touched mid-fight.
+-- combat, Revenge's own redraws wait until it ends. Opening the map in combat still
+-- draws the pins (the game refreshes every provider), so a pin calls nothing protected.
 local _, ns = ...
 
 local MapPins = ns.RegisterModule("MapPins", {})
@@ -123,6 +124,12 @@ local function DefinePinMixin()
     -- The map lets right-clicks through to zoom out; this pin keeps them for its menu.
     function Pin:ShouldMouseButtonBePassthrough()
         return false
+    end
+
+    -- The map calls this on every pin it hands out, and the game's version calls
+    -- SetPassThroughButtons, which is blocked in combat (#32). This pin passes no button
+    -- through, and a pin that never sets any keeps them all, so there's nothing to do.
+    function Pin:CheckMouseButtonPassthrough()
     end
 
     function Pin:OnMouseClickAction(button)
