@@ -15,7 +15,9 @@
 -- victim, at least one killer, a time within the window (2 min when both are exact,
 -- 10 min otherwise) and the map when both give a map ID. The origin joins the parts
 -- of a death sent in several messages, whose killers differ. Revenge's own data wins
--- any disagreement.
+-- any disagreement. But Revenge records each death on its own, so two of its reports
+-- with different origins, or two of your deaths read from different death recaps, are
+-- different deaths however close they are (resurrected, then killed again).
 --
 -- A Wanted mark looks like:
 --   { target = identity, by = identity of whoever added it, at = time added,
@@ -61,6 +63,20 @@ local function SameKill(a, b)
         and SameZone(a, b)
 end
 
+-- Whether two of Revenge's own records are separate deaths (#33). Yours come from the
+-- death recap (Deaths.lua), one per death: the same recap read twice has the same
+-- newest-hit time, and any other time is another death (a /revenge test kill's too).
+-- A test repeated on the same player stays one test kill. Another Revenge user's
+-- deaths each carry their own origin. Reports from other sources carry neither, so
+-- the usual rule decides for them.
+local function SeparateRevengeDeaths(kill, report)
+    if kill.sources.self and report.sources and report.sources.self then
+        if kill.test and report.test then return false end
+        return kill.at ~= report.at
+    end
+    return report.origin ~= nil and kill.origins ~= nil and not kill.origins[report.origin]
+end
+
 -- What /revenge demo staged (Demo.lua) is kept apart from everything else: a demo report
 -- and a real kill or mark are never one, and neither's tombstones touch the other. So
 -- the demo can't change real data, and clearing it can't take any with it.
@@ -104,15 +120,22 @@ local function Fill(into, from, fromWins)
     if into.partial and not from.partial and from.name then into.partial = nil end
 end
 
+-- Returns true if the report added a killer, or made the kill Revenge's own.
 local function MergeInto(kill, report)
     local reportWins = report.own and not kill.own
+    local grew = reportWins or false
     -- Killers: union, combining the same player's details.
     for _, killer in ipairs(report.killers) do
         local match
         for _, existing in ipairs(kill.killers) do
             if Identity.Same(existing, killer) then match = existing break end
         end
-        if match then Fill(match, killer, reportWins) else table.insert(kill.killers, killer) end
+        if match then
+            Fill(match, killer, reportWins)
+        else
+            table.insert(kill.killers, killer)
+            grew = true
+        end
     end
     -- Time and place: the more precise, or Revenge's own.
     if report.precision == "exact" and (kill.precision ~= "exact" or reportWins) then
@@ -129,13 +152,16 @@ local function MergeInto(kill, report)
     end
     kill.own = kill.own or report.own
     ns.Store.Reindex(kill)
+    return grew
 end
 
 local function SameOrigin(kill, report)
     return report.origin ~= nil and kill.origins ~= nil and kill.origins[report.origin] == true
 end
 
--- Adds a kill report. Returns the stored kill, and true if it was new.
+-- Adds a kill report. Returns the stored kill and true if it was new. A report merged
+-- into a kill already stored returns false, then true if it added a killer or made the
+-- kill Revenge's own, so the change can be shared.
 function Merge.SubmitKill(report)
     if not (report.victim and report.victim.key and type(report.at) == "number" and #report.killers > 0) then
         return nil
@@ -144,10 +170,11 @@ function Merge.SubmitKill(report)
     for _, killer in ipairs(report.killers) do Identity.Resolve(killer) end
     if ApplyTombstones(report) then return nil end
     for _, kill in ipairs(ns.Store.KillsByVictim(report.victim.key)) do
-        if not Apart(kill, report) and (SameOrigin(kill, report) or SameKill(kill, report)) then
-            MergeInto(kill, report)
+        if not Apart(kill, report) and (SameOrigin(kill, report)
+            or (SameKill(kill, report) and not SeparateRevengeDeaths(kill, report))) then
+            local grew = MergeInto(kill, report)
             ns.Changed()
-            return kill, false
+            return kill, false, grew
         end
     end
     report.id = ns.Store.NewId("k")

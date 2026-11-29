@@ -73,8 +73,9 @@ test("an online friend gets a hello; once they answer, your deaths reach them by
     eq(deaths[1].channel, "WHISPER")
     eq(deaths[1].target, "Mira Thornwood")
     AnnaDies()  -- a second death, now that Mira is known to run Revenge
-    local live = Sent()
-    eq(#live, 0, "the recap's same death merges, so nothing new")
+    local live = Only(Sent(), "K")
+    eq(#live, 1, "it's a death of its own, though within 2 minutes of the first (#33)")
+    eq(live[1].channel, "WHISPER")
     Mock.Advance(300)
     Mock.recap = { { sourceGUID = "Player-1-0000SHAZ", sourceName = "Shazra", sourceFlags = HOSTILE_PLAYER,
                      timestamp = Mock.now - 1, overkill = 10 } }

@@ -118,6 +118,54 @@ test("/revenge test records a test kill, and test clear removes it", function()
     eq(count(RevengeTrackerDB.kills), 0)
 end)
 
+-- #33: resurrected, then killed again by the same player.
+test("dying again soon after, to the same player, is a second death", function()
+    LoadAddon()
+    Mock.recap = { Hit("Player-1-0000GORV", "Gorvak", HOSTILE_PLAYER, Mock.now - 1) }
+    Die()
+    Mock.Advance(48)
+    Mock.recap = { Hit("Player-1-0000SKEI", "Skeiron", HOSTILE_PLAYER, Mock.now - 4),
+                   Hit("Player-1-0000GORV", "Gorvak", HOSTILE_PLAYER, Mock.now - 1) }
+    Die()
+    eq(count(RevengeTrackerDB.kills), 2, "two deaths, 48 seconds apart")
+    local sizes = {}
+    for _, kill in pairs(RevengeTrackerDB.kills) do sizes[#sizes + 1] = #kill.killers end
+    table.sort(sizes)
+    eq(sizes[1], 1, "the first by Gorvak alone")
+    eq(sizes[2], 2, "the second by Gorvak and Skeiron")
+end)
+
+test("the same death recap read twice is still one death", function()
+    LoadAddon()
+    Mock.recap = { Hit("Player-1-0000GORV", "Gorvak", HOSTILE_PLAYER, Mock.now - 1) }
+    Die()
+    Mock.Advance(5)
+    Die()
+    eq(count(RevengeTrackerDB.kills), 1)
+end)
+
+test("/revenge test twice on the same player stays one test kill", function()
+    LoadAddon()
+    Mock.units.target = { name = "Gorvak", surname = "Ashmane", guid = "Player-1-0000GORV", class = "ROGUE", level = 41 }
+    SlashCmdList.REVENGETRACKER("test")
+    Mock.Advance(30)
+    SlashCmdList.REVENGETRACKER("test")
+    eq(count(RevengeTrackerDB.kills), 1)
+end)
+
+test("a real death soon after /revenge test on the same player is a death of its own", function()
+    LoadAddon()
+    Mock.units.target = { name = "Gorvak", surname = "Ashmane", guid = "Player-1-0000GORV", class = "ROGUE", level = 41 }
+    SlashCmdList.REVENGETRACKER("test")
+    Mock.units.target = nil
+    Mock.Advance(30)
+    Mock.recap = { Hit("Player-1-0000GORV", "Gorvak", HOSTILE_PLAYER, Mock.now - 1) }
+    Die()
+    eq(count(RevengeTrackerDB.kills), 2)
+    SlashCmdList.REVENGETRACKER("test clear")
+    eq(count(RevengeTrackerDB.kills), 1, "test clear leaves the real death")
+end)
+
 test("/revenge test without a player target says so", function()
     local ns = LoadAddon()
     SlashCmdList.REVENGETRACKER("test")

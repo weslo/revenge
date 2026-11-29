@@ -96,7 +96,7 @@ local function TryRecord(serial, attempt, diedAt, where)
     end
     local me = Identity.Self()
     if not me then return NotRecorded("your own name wasn't readable") end
-    local kill, new = ns.Merge.SubmitKill({
+    local kill, new, grew = ns.Merge.SubmitKill({
         victim = Copy(me),
         killers = killers,
         at = newest and math.floor(newest) or diedAt,
@@ -107,10 +107,12 @@ local function TryRecord(serial, attempt, diedAt, where)
     })
     if not kill then return NotRecorded("killed by %s, a death dismissed earlier", ns.Diagnostics.Names(killers)) end
     ns.Debug("recorded death to %d killer(s)", #killers)
-    local sent = new and ns.Try(ns.Share and ns.Share.OwnKill, kill) or 0
+    -- Shared when new, and again when it added to a record of this death from another
+    -- addon: the guild and friends get every killer (they merge it by its id).
+    local sent = (new or grew) and ns.Try(ns.Share and ns.Share.OwnKill, kill) or 0
     ns.Log("death", "recorded: killed by %s in %s (map %s, %s), %s; %d messages queued to share",
         ns.Diagnostics.Names(killers), where.zone, where.mapID, where.x and "with position" or "no position",
-        new and "new" or "merged with one already known", sent)
+        new and "new" or grew and "added to one already known" or "merged with one already known", sent)
 end
 
 local function OnPlayerDead()
