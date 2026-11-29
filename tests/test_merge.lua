@@ -84,6 +84,52 @@ test("killers from both reports are combined", function()
     eq(kill.killers[2].name, "Shazra Vex")
 end)
 
+-- #33: resurrected, then killed again by the same player within the 2-minute window.
+test("two of your deaths from different recaps stay apart; the same recap is one", function()
+    local ns = LoadAddon()
+    local now = Mock.now
+    Own(ns, now, { Id("Gorvak Ashmane", "Player-1-0000GORV") })
+    local _, again = Own(ns, now, { Id("Gorvak Ashmane", "Player-1-0000GORV") })
+    eq(again, false, "the same recap, read twice")
+    local _, second = Own(ns, now + 50, { Id("Gorvak Ashmane", "Player-1-0000GORV") })
+    eq(second, true, "a death 50 seconds later is another")
+    eq(count(RevengeTrackerDB.kills), 2)
+    local _, fromBook = Foreign(ns, now + 20, { Id("Gorvak Ashmane") })
+    eq(fromBook, false, "another addon's report still merges into one of them")
+    eq(count(RevengeTrackerDB.kills), 2)
+end)
+
+test("two of Revenge's reports with different origins are different deaths, however close", function()
+    local ns = LoadAddon()
+    local now = Mock.now
+    local function Received(at, origin, killers)
+        return ns.Merge.SubmitKill({ victim = Id("Mira Thornwood", "Player-1-0000MIRA"), killers = killers, at = at,
+                                     precision = "exact", mapID = 1431, sources = { revenge = true }, own = true,
+                                     origin = origin })
+    end
+    Received(now, "mira thornwood#k1", { Id("Gorvak Ashmane", "Player-1-0000GORV") })
+    local second, isNew = Received(now + 40, "mira thornwood#k2", { Id("Gorvak Ashmane", "Player-1-0000GORV") })
+    eq(isNew, true, "Mira's second death")
+    local part, partNew = Received(now + 40, "mira thornwood#k2", { Id("Shazra Vex") })
+    eq(partNew, false, "the rest of that death, in another message, joins it")
+    eq(part, second)
+    eq(#second.killers, 2)
+    eq(count(RevengeTrackerDB.kills), 2)
+end)
+
+test("a merge says when it added a killer or made the kill Revenge's own", function()
+    local ns = LoadAddon()
+    local now = Mock.now
+    Foreign(ns, now, { Id("Gorvak Ashmane") })
+    local _, new, grew = Own(ns, now + 10, { Id("Gorvak Ashmane", "Player-1-0000GORV") })
+    eq(new, false)
+    eq(grew, true, "now Revenge's own")
+    _, new, grew = Foreign(ns, now + 20, { Id("Gorvak Ashmane") })
+    eq(grew, false, "nothing new")
+    _, new, grew = Foreign(ns, now + 20, { Id("Shazra Vex"), Id("Gorvak Ashmane") })
+    eq(grew, true, "a killer added")
+end)
+
 test("a dismissed kill can't come back from another source", function()
     local ns = LoadAddon()
     local now = Mock.now

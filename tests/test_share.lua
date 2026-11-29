@@ -118,6 +118,36 @@ test("a repeated death changes nothing, live or in an answer", function()
     eq(Strip(HoverGorvak()[1]), "(1) Anna")
 end)
 
+-- #33: resurrected, then killed again by the same player.
+test("two of your deaths a minute apart are both shared, and a guildmate counts both", function()
+    LoadAs(ANNA)
+    AnnaDies()
+    Mock.Advance(50)
+    AnnaDies()
+    local sent = OfType(Sent(), "K")
+    eq(#sent, 2, "both deaths sent")
+    eq(count(RevengeTrackerDB.kills), 2)
+    LoadAs(MIRA)
+    Deliver(sent, "Anna")
+    eq(count(RevengeTrackerDB.kills), 2, "two for Mira too")
+    eq(Strip(HoverGorvak()[1]), "(2) Anna")
+end)
+
+test("your death merged into another addon's report of it is shared, with every killer", function()
+    local ns = LoadAs(ANNA)
+    ns.Merge.SubmitKill({ victim = { name = "Anna Bright", key = "anna bright", guid = "Player-1-AAAA0001" },
+                          killers = { { name = "Gorvak Ashmane", key = "gorvak ashmane" } },
+                          at = Mock.now - 3, precision = "client", mapID = 1431, sources = { revengebook = true } })
+    AnnaDies({ { sourceGUID = "Player-1-0000SHAZ", sourceName = "Shazra", sourceFlags = HOSTILE_PLAYER,
+                 timestamp = Mock.now - 2, overkill = -1 } })
+    eq(count(RevengeTrackerDB.kills), 1, "one death, from both sources")
+    local sent = OfType(Sent(), "K")
+    eq(#sent, 1, "and it's shared")
+    LoadAs(MIRA)
+    Deliver(sent, "Anna")
+    eq(#OnlyKill().killers, 2, "with both killers")
+end)
+
 test("a death with killers that don't fit in one message arrives as one kill", function()
     LoadAs(ANNA)
     local extra = {}
