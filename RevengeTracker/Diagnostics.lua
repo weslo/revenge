@@ -10,6 +10,7 @@
 --   - tooltip, skull, pins:  the first time a player's tooltip or nameplate showed
 --               Revenge's lines this session; the map's pins when they change
 --   - list:     players marked Wanted, taken off the list, kills dismissed
+--   - demo:     /revenge demo staged or removed (Demo.lua)
 --   - others:   the other-addons module, each other addon's reports, breakers, imports
 --   - error:    errors Revenge caught (each message three times, then counted)
 -- Lines go to RevengeTrackerDB.log as "<server time> <kind> <text>", oldest first, the

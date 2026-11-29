@@ -201,15 +201,18 @@ end
 ---------------------------------------------------------------------------
 -- Your own data, as it happens
 ---------------------------------------------------------------------------
+-- What /revenge demo staged (Demo.lua) never leaves this client: not here, and not in
+-- catch-up answers (AnswerTexts).
+
 -- A death of yours (Deaths.lua). Returns how many messages were queued.
 function Share.OwnKill(kill)
-    if not (kill and Me() and Identity.IsSelf(kill.victim)) then return 0 end
+    if not (kill and not kill.demo and Me() and Identity.IsSelf(kill.victim)) then return 0 end
     return Broadcast(Protocol.Kill("K", Me(), kill), "your death")
 end
 
 -- A player you marked Wanted (List.lua).
 function Share.OwnWanted(mark)
-    if not (mark and Me() and Identity.IsSelf(mark.by)) then return 0 end
+    if not (mark and not mark.demo and Me() and Identity.IsSelf(mark.by)) then return 0 end
     return Broadcast({ Protocol.Wanted(Me(), mark) }, ("your Wanted mark on %s"):format(tostring(mark.target.name)))
 end
 
@@ -278,7 +281,7 @@ local function AnswerTexts(since, me, now)
     local kills = {}
     for _, kill in pairs(Store.AllKills()) do
         -- Only what Revenge itself recorded: other addons' copies aren't ours to pass on.
-        if kill.own and not kill.test and kill.at >= since and now - kill.at <= MAX_AGE
+        if kill.own and not kill.test and not kill.demo and kill.at >= since and now - kill.at <= MAX_AGE
             and Identity.IsSelf(kill.victim) then
             kills[#kills + 1] = kill
         end
@@ -288,7 +291,7 @@ local function AnswerTexts(since, me, now)
     end
     local marks = {}
     for _, mark in pairs(Store.AllWanted()) do
-        if mark.own and Identity.IsSelf(mark.by) then marks[#marks + 1] = mark end
+        if mark.own and not mark.demo and Identity.IsSelf(mark.by) then marks[#marks + 1] = mark end
     end
     for _, mark in ipairs(Take(marks, ANSWER_MARKS)) do texts[#texts + 1] = Protocol.Wanted(me, mark) end
     -- Withdrawals are stored as "target key|adder key" = time.

@@ -198,7 +198,7 @@ end)
 local function ShowHelp()
     ns.Print(L.HELP_HEADER)
     for _, line in ipairs({ L.HELP_OPEN, L.HELP_ADD, L.HELP_TEST, L.HELP_TEST_SHARE, L.HELP_TEST_CLEAR,
-                            L.HELP_OTHERS, L.HELP_LOG, L.HELP_DEBUG }) do
+                            L.HELP_DEMO, L.HELP_DEMO_CLEAR, L.HELP_OTHERS, L.HELP_LOG, L.HELP_DEBUG }) do
         DEFAULT_CHAT_FRAME:AddMessage("  " .. line)
     end
 end
@@ -207,7 +207,10 @@ local commands = {}
 
 function commands.test(rest)
     if rest == "clear" then
-        ns.Print(L.TEST_CLEARED, ns.Store.RemoveTestKills())
+        -- The demo's kills are test kills; its Wanted mark and tombstones go with them.
+        local removed = ns.Store.RemoveTestKills()
+        if removed + ns.Store.RemoveDemo() > 0 then ns.Changed() end
+        ns.Print(L.TEST_CLEARED, removed)
         return
     end
     local killer = ns.Identity.FromUnit("target")
@@ -222,6 +225,11 @@ function commands.test(rest)
     end
     ns.Deaths.RecordTestKill(killer)
     ns.Print(L.TEST_ADDED, killer.name)
+end
+
+-- /revenge demo [clear]: stages every gallery screenshot on your target (Demo.lua).
+function commands.demo(rest)
+    ns.Demo.Command(rest)
 end
 
 function commands.add(rest)

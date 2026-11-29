@@ -1,5 +1,15 @@
 # Revenge changelog
 
+## Unreleased
+
+- `/revenge demo` shows off everything Revenge does, on your current target, with no guildmate or
+  friend needed: their tooltip lists kills on you and on two made-up players, Mira and Tavish, and
+  "Wanted by Mira"; their nameplate gets the skull; Mira's death alert pops up; and your map shows a
+  skull near you for each death, in all three colours. It stays on your screen only and is never
+  shared. `/revenge demo clear` removes it, and so does `/revenge test clear`.
+- `/revenge test clear` now takes the skull off nameplates and the map at once, rather than at the
+  next change.
+
 ## v0.5.1
 
 - Revenge is on CurseForge too, as **Easy Revenge**; in game it's still "Revenge". Nothing

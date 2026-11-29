@@ -260,6 +260,7 @@ local function Tombstone(kill, killers, all)
         table.insert(stone.killers, { key = killer.key, guid = killer.guid, partial = killer.partial })
     end
     if all then stone.all = true end
+    if kill.demo then stone.demo = true end  -- goes with the demo (RemoveDemo)
 end
 
 -- Dismisses a kill everywhere and keeps a tombstone so no source can bring it back.
@@ -297,6 +298,23 @@ function Store.RemoveTestKills()
         if kill.test then
             ns.db.kills[id] = nil
             removed = removed + 1
+        end
+    end
+    if removed > 0 then Store.RebuildIndexes() end
+    return removed
+end
+
+-- Removes everything /revenge demo staged (Demo.lua): its kills, its Wanted marks, and
+-- the tombstones left by dismissing its kills, so nothing of it stays behind. Returns
+-- how many records went. Call ns.Changed() after.
+function Store.RemoveDemo()
+    local db, removed = ns.db, 0
+    for _, records in ipairs({ db.kills, db.wanted, db.tombstones }) do
+        for id, record in pairs(records) do
+            if type(record) == "table" and record.demo then
+                records[id] = nil
+                removed = removed + 1
+            end
         end
     end
     if removed > 0 then Store.RebuildIndexes() end

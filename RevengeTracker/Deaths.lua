@@ -44,6 +44,7 @@ local function WherePlayerIs()
     end
     return mapID, x, y, AccessibleString(Try(GetRealZoneText))
 end
+Deaths.WherePlayerIs = WherePlayerIs  -- for /revenge demo (Demo.lua)
 
 -- Hostile players in the recap, as identities; and the newest hit's time.
 local function KillersFromRecap(events)

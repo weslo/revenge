@@ -184,6 +184,9 @@ end
 function Identity.Group(identity)
     if not identity then return nil end
     if Identity.IsSelf(identity) then return "you" end
+    -- A made-up player from /revenge demo (Demo.lua) says whose it plays.
+    local demo = identity.demoGroup
+    if demo == "guild" or demo == "friend" then return demo end
     local guid = identity.guid
     if not guid then return nil end
     if Try(IsGuildMember, guid) then return "guild" end
