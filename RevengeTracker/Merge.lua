@@ -7,6 +7,7 @@
 --     sources = { [sourceId] = true },   -- e.g. "self", "revenge", "revengebook"
 --     own = true when Revenge itself (you or another Revenge user) reported it,
 --     test = true for /revenge test kills,
+--     demo = true for what /revenge demo staged (Demo.lua; those are test kills too),
 --     origin = "victim key#their kill id" on a report shared by another Revenge user;
 --              a stored kill keeps them all in origins = { [origin] = true } }
 --
@@ -20,6 +21,7 @@
 --   { target = identity, by = identity of whoever added it, at = time added,
 --     sources = { [sourceId] = true }, own = true when added through Revenge,
 --     hidden = true when you removed someone else's mark (it stays hidden for you),
+--     demo = true for the one /revenge demo staged (Demo.lua),
 --     expires = time, only on marks from another addon whose marks lapse }
 -- The same target and adder make one mark. Revenge's own marks never expire; only their
 -- adder withdraws them, and a withdrawal beats any copy of the mark from before it.

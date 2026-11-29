@@ -15,6 +15,7 @@ Merge.lua
 Protocol.lua
 Foreign.lua
 Deaths.lua
+Demo.lua
 Tooltip.lua
 List.lua
 Friends.lua

@@ -1,0 +1,106 @@
+-- Demo: /revenge demo stages every CurseForge gallery screenshot on your target, so one
+-- player alone can take them all; /revenge demo clear removes it, and so does
+-- /revenge test clear. On the target (a player), it adds:
+--   - kills by them on you and on two made-up players, Mira Thornwood (a guildmate) and
+--     Tavish Reed (a friend): their tooltip reads "(3) You, Mira, Tavish", with the
+--     nameplate skull, a row in the list and, on re-targeting, the "is nearby" alert;
+--   - a Wanted mark on them by Mira: "Wanted by Mira";
+--   - a skull near you on the map for each death, in all three colours;
+--   - the alert for Mira's death, once, without " (test)".
+--
+-- The made-up players have no GUID, so the game can't say whose they are. Each carries a
+-- demoGroup instead ("guild" or "friend"), which Identity.Group reads. That way it needs
+-- no guild or friends, and no real player's name ends up in a screenshot.
+--
+-- It's all local. Everything it adds is marked demo, and its kills test too, so nothing
+-- goes to Share and catch-up answers leave it out. Running it again replaces it.
+local _, ns = ...
+
+local Demo = ns.RegisterModule("Demo", {})
+local L = ns.L
+local Identity, Store, Merge = ns.Identity, ns.Store, ns.Merge
+
+-- Each death: whose, how long ago, and where its skull goes from yours (map units, 0..1).
+-- The tooltip lists You first, then the others newest first: Mira, then Tavish.
+local MIRA = { name = "Mira Thornwood", group = "guild" }
+local TAVISH = { name = "Tavish Reed", group = "friend" }
+local DEATHS = {
+    { who = "you", ago = 25 * 60, dx = 0, dy = -0.05 },
+    { who = MIRA, ago = 60, dx = -0.045, dy = 0.03, alert = true },
+    { who = TAVISH, ago = 3 * 3600, dx = 0.045, dy = 0.03 },
+}
+local MARK_AGO = 2 * 86400
+local EDGE = 0.02               -- skulls stay this far inside the map
+
+local function MadeUp(who)
+    local identity = Identity.Make(who.name, nil)
+    identity.demoGroup = who.group
+    return identity
+end
+
+local function Near(value, offset)
+    if not value then return nil end
+    return math.min(1 - EDGE, math.max(EDGE, value + offset))
+end
+
+-- Stages the demo on `target` (an identity). Returns true if it did, and whether the
+-- map got its skulls (not when your position can't be read).
+function Demo.Stage(target)
+    local me = Identity.Self()
+    if not (me and target) then return false end
+    local mapID, x, y, zone = ns.Deaths.WherePlayerIs()
+    local mapped = mapID ~= nil and x ~= nil and y ~= nil
+    local now = ns.Now()
+    local alertFor
+    ns.Batch(function()
+        Store.RemoveDemo()
+        for _, death in ipairs(DEATHS) do
+            local kill = Merge.SubmitKill({
+                victim = death.who == "you" and Identity.Copy(me) or MadeUp(death.who),
+                killers = { Identity.Copy(target) },
+                at = now - death.ago,
+                precision = "exact",
+                mapID = mapID, x = mapped and Near(x, death.dx) or nil, y = mapped and Near(y, death.dy) or nil,
+                zone = zone,
+                sources = { demo = true },
+                own = true,
+                test = true,
+                demo = true,
+            })
+            if death.alert then alertFor = kill end
+        end
+        Merge.SubmitWanted({ target = Identity.Copy(target), by = MadeUp(MIRA), at = now - MARK_AGO,
+                             sources = { demo = true }, own = true, demo = true })
+    end)
+    ns.Log("demo", "staged on %s, in %s (%s)", target.name, zone or "?", mapped and "with map skulls" or "no position")
+    if alertFor then ns.Try(ns.Alerts and ns.Alerts.FriendKilled, alertFor) end
+    return true, mapped
+end
+
+-- Removes the demo. Returns true if there was one.
+function Demo.Clear()
+    if Store.RemoveDemo() == 0 then return false end
+    ns.Log("demo", "removed")
+    ns.Changed()
+    return true
+end
+
+-- /revenge demo [clear]
+function Demo.Command(rest)
+    if rest == "clear" then
+        ns.Print(Demo.Clear() and L.DEMO_CLEARED or L.DEMO_NONE)
+        return
+    end
+    local target = Identity.FromUnit("target")
+    if not target or Identity.IsSelf(target) then
+        ns.Print(L.DEMO_NEED_PLAYER)
+        return
+    end
+    local staged, mapped = Demo.Stage(target)
+    if not staged then
+        ns.Print(L.DEMO_FAILED)
+        return
+    end
+    ns.Print(L.DEMO_STAGED, target.name or "?")
+    if not mapped then ns.Print(L.DEMO_NO_POSITION) end
+end

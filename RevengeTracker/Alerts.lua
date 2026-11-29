@@ -78,7 +78,8 @@ function Alerts.FriendKilled(kill)
         local victim = Identity.LongName(kill.victim)
         local killers = KillerNames(kill)
         local zone = kill.zone
-        local test = kill.test and L.ALERT_TEST or ""
+        -- A test kill says so; the demo's (Demo.lua) is staged for a screenshot, so it doesn't.
+        local test = kill.test and not kill.demo and L.ALERT_TEST or ""
         local title = L.ALERT_KILLED:format(victim, killers) .. test
         local chat
         if zone then
@@ -87,7 +88,8 @@ function Alerts.FriendKilled(kill)
             chat = L.ALERT_KILLED_CHAT:format(victim, killers) .. test
         end
         local how = Show(title, zone, chat, false)
-        ns.Log("alert", "killed: %s by %s in %s%s (%s)", victim, killers, zone or "?", kill.test and ", a test" or "", how)
+        ns.Log("alert", "killed: %s by %s in %s%s (%s)", victim, killers, zone or "?",
+            kill.demo and ", the demo" or kill.test and ", a test" or "", how)
     end)
 end
 
