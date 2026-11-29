@@ -198,6 +198,8 @@ CHECKS = [
     ("V-019", "the module, breakers and summaries", "others", _has("module", "paused", "last 10 minutes")),
     ("-", "messages turned away", "in", lambda t: t.startswith("dropped")),
     ("-", "messages the game refused or that never went", "out", _has("refused", "dropped")),
+    ("-", "sending held back (combat, an instance, the chat lockdown)", "out",
+     lambda t: t.startswith("sending waits")),
     ("-", "errors Revenge caught", "error", lambda t: True),
 ]
 

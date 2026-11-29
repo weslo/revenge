@@ -89,5 +89,10 @@ and they are next online together.
   game throttles waits 2, 4, 8 … seconds; after 5 tries, or 10 minutes in the queue, it's
   dropped.
 - Nothing is sent in combat, in an instance, or while the game locks addon chat. The queue
-  waits and tries again every 30 seconds.
+  waits and tries again every 30 seconds. For hellos and your own deaths, marks and withdrawals,
+  that wait doesn't count toward the 10 minutes, so they go once it ends; answers to other
+  players' hellos still lapse. A death of yours that's over 10 minutes old by then goes as an
+  `R`, so it's taken in without the alert for a death just now.
+- A hello that's dropped all the same counts as not said: the guild's goes again at the next
+  guild update, a friend's in reply to theirs.
 - Results the game won't fix by waiting (not in a guild, an invalid channel) drop the message.

@@ -31,6 +31,7 @@ LOG = [
     f"{T + 130} pins 2 on Duskwood (map 1431)",
     f"{T + 140} others Revenge Book from Tavish by GUILD: 1 of 1 taken: Tavish Reed's death by Orin in Barrens: new, live",
     f"{T + 150} in dropped a whisper from Stranger, who isn't an online friend",
+    f"{T + 155} out sending waits: in an instance; 2 messages waiting",
     f"{T + 160} error Tooltip error: boom",
     "not a log line",
     f"{T + 3600} session Revenge 0.5.0, client 1.60.1 (70938); Anna Bright, level 40, Alliance; in a guild: yes; stored: 3 deaths",
@@ -113,6 +114,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(found[("V-016", "Grudgekeeper reports")], 0)
         self.assertEqual(found[("V-019", "the module, breakers and summaries")], 1)
         self.assertEqual(found[("-", "messages turned away")], 1)
+        self.assertEqual(found[("-", "sending held back (combat, an instance, the chat lockdown)")], 1)
         self.assertEqual(found[("-", "errors Revenge caught")], 1)
 
 
@@ -133,7 +135,7 @@ class ReviewTests(unittest.TestCase):
         text = review_log.review(self.path)
         self.assertIn("death    recorded: killed by Gorvak Ashmane", text)
         self.assertEqual(text.count("-" * 72), 2, "a rule before each session")
-        self.assertIn("log: 16 lines", text)
+        self.assertIn("log: 17 lines", text)
         self.assertIn("  V-008  friend or guildmate killed alerts: 1", text)
         self.assertIn("alert killed: Mira Thornwood (guild)", text, "the newest example")
         self.assertIn("deaths stored: 2 (1 from Revenge itself)", text)

@@ -7,6 +7,10 @@
 - Dying again soon after, to the same player (resurrected and killed again within 2 minutes), now
   counts as a second death. Before, the two counted as one, so tooltips showed too few kills and the
   second death wasn't shared with your guild and friends.
+- A long stay in a dungeon no longer loses your hello to your guild and friends, which asks them
+  what you missed, or a death of yours waiting to be shared (say, killed at the entrance, then in
+  as a ghost). They're sent once you're out. A death sent over 10 minutes late doesn't pop up a
+  "killed" alert for them.
 
 ## v0.6.0
 
