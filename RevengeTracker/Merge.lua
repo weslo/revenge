@@ -61,6 +61,13 @@ local function SameKill(a, b)
         and SameZone(a, b)
 end
 
+-- What /revenge demo staged (Demo.lua) is kept apart from everything else: a demo report
+-- and a real kill or mark are never one, and neither's tombstones touch the other. So
+-- the demo can't change real data, and clearing it can't take any with it.
+local function Apart(a, b)
+    return (a.demo or false) ~= (b.demo or false)
+end
+
 -- Tombstones from before per-killer removal stored bare name keys.
 local function StoneIdentity(entry)
     if type(entry) == "string" then return { key = entry } end
@@ -72,7 +79,8 @@ end
 -- left to record.
 local function ApplyTombstones(report)
     for _, stone in pairs(ns.Store.Tombstones()) do
-        if stone.victim == report.victim.key and math.abs(stone.at - report.at) <= LOOSE_WINDOW then
+        if not Apart(stone, report) and stone.victim == report.victim.key
+            and math.abs(stone.at - report.at) <= LOOSE_WINDOW then
             for i = #report.killers, 1, -1 do
                 for _, entry in ipairs(stone.killers) do
                     if Identity.Same(StoneIdentity(entry), report.killers[i]) then
@@ -136,7 +144,7 @@ function Merge.SubmitKill(report)
     for _, killer in ipairs(report.killers) do Identity.Resolve(killer) end
     if ApplyTombstones(report) then return nil end
     for _, kill in ipairs(ns.Store.KillsByVictim(report.victim.key)) do
-        if SameOrigin(kill, report) or SameKill(kill, report) then
+        if not Apart(kill, report) and (SameOrigin(kill, report) or SameKill(kill, report)) then
             MergeInto(kill, report)
             ns.Changed()
             return kill, false
@@ -163,9 +171,12 @@ local function ValidMarkReport(report)
         and type(report.by) == "table" and type(report.by.key) == "string" and type(report.at) == "number"
 end
 
-local function FindMark(target, by)
+local function FindMark(report)
+    local target, by = report.target, report.by
     for _, mark in ipairs(ns.Store.WantedFor(target.guid, target.key)) do
-        if Identity.Same(mark.target, target) and Identity.Same(mark.by, by) then return mark end
+        if not Apart(mark, report) and Identity.Same(mark.target, target) and Identity.Same(mark.by, by) then
+            return mark
+        end
     end
 end
 
@@ -175,7 +186,7 @@ function Merge.SubmitWanted(report)
     Identity.Resolve(report.target)
     local withdrawnAt = ns.Store.Withdrawal(Merge.PairKey(report.target, report.by))
     if withdrawnAt and report.at <= withdrawnAt then return nil end
-    local mark = FindMark(report.target, report.by)
+    local mark = FindMark(report)
     if mark then
         local reportWins = report.own and not mark.own
         Fill(mark.target, report.target, reportWins)

@@ -181,6 +181,39 @@ test("running the demo again replaces it, also on another target", function()
     eq(Hover(DARROK_UNIT), "(3) You, Mira, Tavish / Wanted by Mira")
 end)
 
+test("the demo and real data never merge, so clearing the demo leaves real data as it was", function()
+    local ns = LoadAddon()
+    local function Gorvak() return { name = "Gorvak Ashmane", key = "gorvak ashmane", guid = "Player-1-0000GORV" } end
+    local function Me() return ns.Identity.Copy(ns.Identity.Self()) end
+    local function Real(victim, ago)
+        return ns.Merge.SubmitKill({ victim = victim, killers = { Gorvak() }, at = Mock.now - ago, precision = "exact",
+                                     mapID = 1431, sources = { revenge = true }, own = true })
+    end
+    -- A real death to them a minute after the demo's own, with no position.
+    local real = Real(Me(), 24 * 60)
+    Demo()
+    eq(count(RevengeTrackerDB.kills), 4, "the demo's death on you is a kill of its own")
+    eq(real.x, nil, "the real one doesn't take the demo's position")
+    eq(real.sources.demo, nil, "or its source")
+    -- Its dismissed kill's tombstone doesn't refuse a real report of a death near it.
+    for _, kill in pairs(RevengeTrackerDB.kills) do
+        if kill.demo and ns.Identity.IsSelf(kill.victim) then ns.MapPins.Dismiss(kill.id) end
+    end
+    local late, new = Real(Me(), 26 * 60 + 30)
+    ok(late and new and not late.demo, "a real death near the dismissed demo one is recorded")
+    -- A real guildmate called Mira, killed by them just now, and her real mark on them.
+    local mira = { name = "Mira Thornwood", key = "mira thornwood", guid = "Player-1-0000MIRA" }
+    local miraKill, miraNew = Real(mira, 90)
+    ok(miraNew and not miraKill.demo, "not merged into the demo's death of Mira")
+    local mark, markNew = ns.Merge.SubmitWanted({ target = Gorvak(), by = mira, at = Mock.now - 600,
+                                                  sources = { revenge = true }, own = true })
+    ok(markNew and not mark.demo, "not merged into the demo's mark")
+    SlashCmdList.REVENGETRACKER("demo clear")
+    eq(count(RevengeTrackerDB.kills), 3, "the three real deaths stay")
+    eq(count(RevengeTrackerDB.wanted), 1, "and the real mark")
+    eq(real.x, nil)
+end)
+
 test("/revenge demo clear removes all of it, even after a reload, and leaves the rest", function()
     local ns = LoadAddon()
     RealKill(ns)
