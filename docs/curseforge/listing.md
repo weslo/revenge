@@ -69,26 +69,24 @@ each release would be uploaded twice.
 
 ## Gallery
 
-Screenshots for the project's **Images** tab, one per feature. In game, Print Screen saves to
-`_forever_\Screenshots`; crop each one to the part that matters. Test kills look like real ones on
-tooltips, nameplates and the map, but alerts from them end in "(test)". `/revenge test clear`
-removes them afterwards.
+Screenshots for the project's **Images** tab, one per feature, all staged by one player with
+`/revenge demo`, which is newer than v0.5.1. Target a player, ideally an enemy since that
+looks most real, and type `/revenge demo`. It stages everything below on them, on your screen only,
+and shares nothing. In game, Print Screen saves to `_forever_\Screenshots`; crop each one to the
+part that matters. `/revenge demo clear` removes it all afterwards.
 
-1. **Tooltip:** an enemy's tooltip reading "☠ (3) You, Mira, Tavish". Target a player and type
-   `/revenge test`; for more names, two guildmates target the same player and type
-   `/revenge test share`.
+1. **Tooltip:** hover the player: "☠ (3) You, Mira, Tavish", their kills on you and on the demo's
+   two made-up players.
 2. **Details:** the same tooltip with **Shift** held: who, where and how long ago.
-3. **Wanted:** a tooltip reading "Wanted by" a guildmate, after they mark that player with
-   `/revenge add First Last`.
-4. **Killer nearby:** the popup and its chat line when a recent killer comes into view. The popup
-   fades after about 4 seconds.
-5. **Friend killed:** the popup when an enemy kills a guildmate, which a guildmate's
-   `/revenge test share` sends.
-6. **Nameplate:** the skull beside a recent killer's nameplate.
-7. **World map:** skulls where recent deaths happened, one of them hovered. Yours are coral and
-   guildmates' yellow; friends' blue ones come only from real kills, since test kills are shared
-   with the guild alone.
-8. **Settings:** Options › AddOns › Revenge, with the list of recent killers.
+3. **Wanted:** the line below it, "Wanted by Mira", a mark by the demo's made-up guildmate.
+4. **Killer nearby:** clear your target, then target the player again: the popup and its chat line.
+   It shows at most once every 5 minutes per player, and the popup fades after about 4 seconds.
+5. **Friend killed:** the popup a second after `/revenge demo`, "Mira Thornwood (guild) was killed
+   by …" with the zone below. Type `/revenge demo` again for another go.
+6. **Nameplate:** the skull beside the player's nameplate.
+7. **World map:** open the map of the zone you're in: three skulls near you, coral for yours,
+   yellow for a guildmate's and blue for a friend's. Hover one for who and when.
+8. **Settings:** Options › AddOns › Revenge, with the player in the list of recent killers.
 
 ## Description
 

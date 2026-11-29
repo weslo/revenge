@@ -43,7 +43,11 @@ CurseForge app can install and update it too.
 - In game: `/revenge` opens the settings (with the list of recent killers), `/revenge add First Last`
   marks a player Wanted by you, `/revenge test` records a test kill by your target,
   `/revenge test share` also sends it to guildmates running Revenge, and `/revenge test clear` removes
-  test kills. `/revenge others` says what other addons' data is in use (`on`/`off` switches it).
+  test kills. `/revenge demo` stages every CurseForge screenshot on your target, for one player alone
+  and never shared: kills by them on you and two made-up players (Mira, a guildmate, and Tavish, a
+  friend), a Wanted mark by Mira, the alert for Mira's death, and a skull near you on the map in each
+  colour. `/revenge demo clear` removes it, and so does `/revenge test clear`.
+  `/revenge others` says what other addons' data is in use (`on`/`off` switches it).
   `/revenge log on` keeps a diagnostic log in saved data (`off`, `clear`), and `/revenge debug` toggles
   debug lines in chat.
 - To review play with the diagnostic log on: `/reload` or log out (the game writes saved variables then),
