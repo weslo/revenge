@@ -1,6 +1,6 @@
 # Revenge changelog
 
-## Unreleased
+## v0.6.2
 
 - When a friend or guildmate is killed, the chat line ends with a **[Show on map]** link to where
   they died. Clicking it opens your world map there, puts your map pin on the spot and starts the
