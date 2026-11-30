@@ -29,6 +29,12 @@ jobs:
         with:
           python-version: "3.13"
 
+      # The whole changelog becomes the release notes, so on a version tag its top section
+      # has to be that version. Failing here stops the run before anything is published.
+      - name: Changelog for this tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python -I tools/check_changelog.py "$GITHUB_REF_NAME"
+
       - name: Lua 5.1 syntax scan
         run: python -I tools/check_lua51.py
 
@@ -38,7 +44,7 @@ jobs:
           .venv/bin/python -m pip install --quiet lupa==2.8
           .venv/bin/python -I tests/run.py
 
-      - name: Package checker tests
+      - name: Tool tests (package and changelog checkers, log reader)
         run: python -I -m unittest discover -s tools -p "test_*.py"
 
   package:
