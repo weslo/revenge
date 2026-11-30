@@ -45,27 +45,19 @@ local function ColorOf(kill)
     return ns.Colors[Identity.Group(kill.victim) or "guild"]
 end
 
-local function KillerNames(kill)
-    local names = {}
-    for i = 1, math.min(#kill.killers, MAX_KILLER_NAMES) do names[i] = kill.killers[i].name or "?" end
-    local text = table.concat(names, L.LIST_AND)
-    if #kill.killers > MAX_KILLER_NAMES then
-        text = text .. L.LIST_AND .. L.MORE:format(#kill.killers - MAX_KILLER_NAMES)
-    end
-    return text
-end
-
--- The pin's tooltip lines: { text, r, g, b }.
+-- The pin's tooltip lines: { text, r, g, b }. The title is the victim, in their class
+-- colour (in the pin's colour when that's unknown), with the level they had then; the
+-- killers come with theirs, so a single killer's class goes on the line below.
 function MapPins.TooltipLines(kill, now)
     local color = ColorOf(kill)
     local lines = {
-        { Identity.LongName(kill.victim), color[1], color[2], color[3] },
-        { L.PIN_KILLED_BY:format(KillerNames(kill)), 1, 1, 1 },
+        { Identity.VictimText(kill), color[1], color[2], color[3] },
+        { L.PIN_KILLED_BY:format(Identity.KillersText(kill.killers, MAX_KILLER_NAMES)), 1, 1, 1 },
     }
     local ago = ns.Ago((now or ns.Now()) - kill.at)
-    if #kill.killers == 1 then
-        local killer = Identity.Resolve(kill.killers[1])
-        lines[#lines + 1] = { ns.List.WhoText(killer) .. " · " .. ago, 1, 1, 1 }
+    local class = #kill.killers == 1 and Identity.ClassOf(kill.killers[1])
+    if class then
+        lines[#lines + 1] = { ns.List.ClassName(class) .. " · " .. ago, 1, 1, 1 }
     else
         lines[#lines + 1] = { ago, 1, 1, 1 }
     end
@@ -85,7 +77,7 @@ end
 local function ShowMenu(pin)
     local kill = pin.kill
     if not (kill and MenuUtil and MenuUtil.CreateContextMenu) then return end
-    local id, title = kill.id, Identity.LongName(kill.victim)
+    local id, title = kill.id, Identity.VictimText(kill)
     MenuUtil.CreateContextMenu(pin, function(_, root)
         root:CreateTitle(title)
         root:CreateButton(L.PIN_DISMISS, function() ns.Try(MapPins.Dismiss, id) end)

@@ -32,6 +32,9 @@ read_globals = {
     "WorldMapFrame", "CreateFromMixins", "Mixin", "MapCanvasDataProviderMixin", "MapCanvasPinMixin", "MenuUtil",
     "IsInRaid", "GetNumGroupMembers", "GetBuildInfo",
     "C_SuperTrack", "hooksecurefunc", "SetItemRef",
+    -- Class colours, levels and their colours (#44, #45); CUSTOM_CLASS_COLORS is other addons'.
+    "C_ClassColor", "RAID_CLASS_COLORS", "CUSTOM_CLASS_COLORS", "GetRelativeDifficultyColor",
+    "UnitTokenFromGUID", "GetNumGuildMembers", "GetGuildRosterInfo",
 }
 
 -- The optional module reads other addons' saved data (never writes it), and Revenge's

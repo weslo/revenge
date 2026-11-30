@@ -21,10 +21,10 @@ LOG = [
     f"{T} session Revenge 0.5.0, client 1.60.1 (70938); Anna Bright, level 40, Alliance; in a guild: yes; stored: 2 deaths (1 from Revenge), 0 Wanted marks",
     f"{T} session switches: sharing guild on, friends on, Battle.net on; alerts nearby on, killed on, popup on, chat on, sound on; skulls on, map pins on; expiry 7 days",
     f"{T + 5} others the module is loaded",
-    f"{T + 60} death recorded: killed by Gorvak Ashmane in Duskwood (map 1431, with position), new; 1 messages queued to share",
+    f"{T + 60} death recorded: at level 40, killed by Gorvak Ashmane (41) in Duskwood (map 1431, with position), new; 1 messages queued to share",
     f"{T + 60} out your death: 1 messages queued to guild",
-    f"{T + 90} in Mira Thornwood's death by guild (live): killed by Gorvak Ashmane in Duskwood, new",
-    f"{T + 91} alert killed: Mira Thornwood (guild) by Gorvak Ashmane in Duskwood (popup, chat)",
+    f"{T + 90} in Mira Thornwood's death by guild (live): at level 32, killed by Gorvak Ashmane (41) in Duskwood, new",
+    f"{T + 91} alert killed: Mira Thornwood (32) by Gorvak Ashmane (41) in Duskwood (popup, chat)",
     f"{T + 92} alert map link: Mira Thornwood's death, map 1431 (42.0, 61.0), followed",
     f"{T + 95} in hello from Mira Thornwood by guild, asking since 1d ago",
     f"{T + 120} alert nearby: Gorvak Ashmane: (2) You, Mira (popup, chat, sound)",
@@ -135,11 +135,11 @@ class ReviewTests(unittest.TestCase):
 
     def test_the_listing_checks_stored_data_and_bugsy(self):
         text = review_log.review(self.path)
-        self.assertIn("death    recorded: killed by Gorvak Ashmane", text)
+        self.assertIn("death    recorded: at level 40, killed by Gorvak Ashmane (41)", text)
         self.assertEqual(text.count("-" * 72), 2, "a rule before each session")
         self.assertIn("log: 18 lines", text)
         self.assertIn("  V-008  friend or guildmate killed alerts: 1", text)
-        self.assertIn("alert killed: Mira Thornwood (guild)", text, "the newest example")
+        self.assertIn("alert killed: Mira Thornwood (32) by Gorvak Ashmane (41)", text, "the newest example")
         self.assertIn("deaths stored: 2 (1 from Revenge itself)", text)
         self.assertIn("  from revengebook: 1", text)
         self.assertIn("diagnostic log: on", text)

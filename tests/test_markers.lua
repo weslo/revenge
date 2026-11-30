@@ -146,10 +146,10 @@ test("hover says who, by whom and when; right-click dismisses the kill everywher
     local pin = ByVictim(Mock.ShowMap(1431))["mira thornwood"]
     pin:OnMouseEnter()
     eq(table.concat(GameTooltip.lines, " / "),
-       "Mira Thornwood (friend) / Killed by Gorvak Ashmane / Level 41 Rogue · 1d ago / Right-click to dismiss")
+       "Mira Thornwood / Killed by |cfffff569Gorvak Ashmane|r (41) / Rogue · 1d ago / Right-click to dismiss")
     eq(pin:ShouldMouseButtonBePassthrough("RightButton"), false, "right-click stays with the pin")
     pin:OnMouseClickAction("RightButton")
-    eq(Mock.menu[1].title, "Mira Thornwood (friend)")
+    eq(Mock.menu[1].title, "Mira Thornwood")
     eq(Mock.menu[2].text, "Dismiss kill")
     eq(Mock.menu[3].text, "Cancel")
     Mock.units.target = GORVAK_UNIT

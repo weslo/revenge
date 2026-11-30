@@ -166,8 +166,9 @@ function Merge.SubmitKill(report)
     if not (report.victim and report.victim.key and type(report.at) == "number" and #report.killers > 0) then
         return nil
     end
-    Identity.Resolve(report.victim)
-    for _, killer in ipairs(report.killers) do Identity.Resolve(killer) end
+    -- Levels in a death are the ones its players had then (#45), so none is filled in.
+    Identity.Resolve(report.victim, true)
+    for _, killer in ipairs(report.killers) do Identity.Resolve(killer, true) end
     if ApplyTombstones(report) then return nil end
     for _, kill in ipairs(ns.Store.KillsByVictim(report.victim.key)) do
         if not Apart(kill, report) and (SameOrigin(kill, report)
@@ -260,7 +261,7 @@ end
 function Merge.UpgradeIdentity(guid, key)
     for _, kill in ipairs(ns.Store.KillsByKiller(guid, nil)) do
         for _, killer in ipairs(kill.killers) do
-            if killer.guid == guid and killer.partial then Identity.Resolve(killer) end
+            if killer.guid == guid and killer.partial then Identity.Resolve(killer, true) end
         end
         ns.Store.Reindex(kill)
     end

@@ -106,11 +106,13 @@ test("Resolve falls back to GetPlayerInfoByGUID for class and level", function()
     eq(id.level, 40)
 end)
 
-test("LongName labels friends and guildmates", function()
+test("a death's victim shows without a friend or guild tag, and you as You (#46)", function()
     local ns = LoadAddon()
     Mock.friends["Player-1-0000MIRA"] = true
     Mock.guild["Player-1-0000TAVI"] = true
-    eq(ns.Identity.LongName({ name = "Mira Thornwood", guid = "Player-1-0000MIRA" }), "Mira Thornwood (friend)")
-    eq(ns.Identity.LongName({ name = "Tavish Brightforge", guid = "Player-1-0000TAVI" }), "Tavish Brightforge (guild)")
-    eq(ns.Identity.LongName({ name = "Anna Bright", guid = "Player-1-AAAA0001" }), "You")
+    local function Victim(victim) return ns.Identity.VictimText({ victim = victim, killers = {} }) end
+    eq(Victim({ name = "Mira Thornwood", guid = "Player-1-0000MIRA" }), "Mira Thornwood")
+    eq(Victim({ name = "Tavish Brightforge", guid = "Player-1-0000TAVI" }), "Tavish Brightforge")
+    eq(Victim({ name = "Anna Bright", guid = "Player-1-AAAA0001" }), "You")
+    eq(ns.L.AS_GUILD, "AS_GUILD", "the tag strings are gone")
 end)

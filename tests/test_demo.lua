@@ -22,7 +22,7 @@ end
 local function Hover(unit)
     Mock.units.target = unit or GORVAK_UNIT
     local lines = {}
-    for i, line in ipairs(Mock.Hover("target")) do lines[i] = Strip(line) end
+    for i, line in ipairs(Mock.Hover("target")) do lines[i] = Plain(Strip(line)) end
     return table.concat(lines, " / ")
 end
 
@@ -75,8 +75,8 @@ test("/revenge demo stages your target's tooltip: three kills, the details and a
        "Demo staged on Gorvak Ashmane, for screenshots. Nothing is shared. /revenge demo clear removes it.")
     eq(Hover(), "(3) You, Mira, Tavish / Wanted by Mira")
     Mock.keys.shift = true
-    eq(Hover(), "(3) You, Mira, Tavish / Mira Thornwood (guild) · Duskwood · 1m ago / You · Duskwood · 25m ago"
-               .. " / Tavish Reed (friend) · Duskwood · 3h ago / Wanted by Mira")
+    eq(Hover(), "(3) You, Mira, Tavish / Mira Thornwood (29) · Duskwood · 1m ago / You (40) · Duskwood · 25m ago"
+               .. " / Tavish Reed (40) · Duskwood · 3h ago / Wanted by Mira")
     eq(count(RevengeTrackerDB.kills), 3)
     eq(count(RevengeTrackerDB.wanted), 1)
     for _, kill in pairs(RevengeTrackerDB.kills) do ok(kill.demo and kill.test, "a demo kill, and a test kill") end
@@ -106,7 +106,8 @@ test("the demo's map skulls sit near you, not under you, one in each colour", fu
     end
     pins["tavish reed"]:OnMouseEnter()
     eq(table.concat(GameTooltip.lines, " / "),
-       "Tavish Reed (friend) / Killed by Gorvak Ashmane / Level 41 Rogue · 3h ago / Right-click to dismiss")
+       "|cffabd473Tavish Reed|r (|cffffd10040|r) / Killed by |cfffff569Gorvak Ashmane|r (41) / Rogue · 3h ago / Right-click to dismiss",
+       "a hunter one level below a level 41: yellow")
 end)
 
 test("near a map's edge, the demo's skulls stay on the map", function()
@@ -123,17 +124,18 @@ test("the demo's death alert shows once, as a real one would, without (test)", f
     Demo()
     Lines()
     Mock.Advance(1)
-    eq(table.concat(Lines(), " / "), "Mira Thornwood (guild) was killed by Gorvak Ashmane in Duskwood."
+    eq(table.concat(Lines(), " / "), "|cffffffffMira Thornwood|r (|cff80808029|r) was killed by |cfffff569Gorvak Ashmane|r (41) in Duskwood."
        .. " |cffffff00|Hworldmap:1431:3750:6400|h[Show on map]|h|r", "with the link to her skull")
     local popups = ShownPopups(ns)
     eq(#popups, 1)
-    eq(popups[1].title.text, "Mira Thornwood (guild) was killed by Gorvak Ashmane")
+    eq(popups[1].title.text, "|cffffffffMira Thornwood|r (|cff80808029|r) was killed by |cfffff569Gorvak Ashmane|r (41)",
+       "a priest, in white; 12 levels below her killer is grey at a green range of 8")
     eq(popups[1].detail.text, "Duskwood")
     Mock.Advance(30)
     eq(#Lines(), 0, "once")
     local log = table.concat(RevengeTrackerDB.log, "\n")
     ok(log:find("demo staged on Gorvak Ashmane, in Duskwood (with map skulls)", 1, true), "the staging is logged")
-    ok(log:find("killed: Mira Thornwood (guild) by Gorvak Ashmane in Duskwood, the demo (popup, chat with a map link)", 1, true),
+    ok(log:find("killed: Mira Thornwood (29) by Gorvak Ashmane (41) in Duskwood, the demo (popup, chat with a map link)", 1, true),
        "the alert's line says it was the demo")
 end)
 
@@ -145,8 +147,8 @@ test("the demo puts the skull on their nameplate, and re-targeting them alerts",
     ok(Skull(ns), "the skull, at once")
     Lines()
     Mock.Fire("PLAYER_TARGET_CHANGED")
-    eq(table.concat(Lines(), " / "), "Gorvak Ashmane is nearby: (3) You, Mira, Tavish · Wanted by Mira.")
-    eq(ns.List.Describe(ns.List.Rows()[1]).what, "(3) You, Mira, Tavish · Wanted by Mira", "the settings list too")
+    eq(Plain(table.concat(Lines(), " / ")), "Gorvak Ashmane (41) is nearby: (3) You, Mira, Tavish · Wanted by Mira.")
+    eq(Plain(ns.List.Describe(ns.List.Rows()[1]).what), "(3) You, Mira, Tavish · Wanted by Mira", "the settings list too")
 end)
 
 test("nothing of the demo is shared, live or in a catch-up answer", function()

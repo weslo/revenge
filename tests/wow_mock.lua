@@ -315,6 +315,57 @@ function BNSendGameData(id, prefix, text)
     return result
 end
 
+-- The unit token that is this GUID now (Mock.units), as the game's UnitTokenFromGUID.
+function UnitTokenFromGUID(guid)
+    for _, token in ipairs({ "player", "target", "mouseover" }) do
+        local u = Mock.units[token]
+        if u and u.guid == guid then return token end
+    end
+    for token, u in pairs(Mock.units) do
+        if u.guid == guid then return token end
+    end
+end
+
+-- The guild roster: Mock.roster = { { name, level, class, guid } }, with
+-- GetGuildRosterInfo's 17 returns (level 4th, class file name 11th, GUID 17th).
+function GetNumGuildMembers() return #Mock.roster end
+function GetGuildRosterInfo(i)
+    local m = Mock.roster[i]
+    if m then return m.name, "Member", 2, m.level, "Class", "Zone", "", "", true, 0, m.class, 0, 0, false, false, 4, m.guid end
+end
+
+-- Class colours, as the game's (Blizzard_SharedXML/ClassColors.lua); CUSTOM_CLASS_COLORS is
+-- what some addons provide.
+RAID_CLASS_COLORS = {
+    ROGUE = { r = 1.00, g = 0.96, b = 0.41 },
+    PRIEST = { r = 1.00, g = 1.00, b = 1.00 },
+    HUNTER = { r = 0.67, g = 0.83, b = 0.45 },
+    MAGE = { r = 0.25, g = 0.78, b = 0.92 },
+    WARRIOR = { r = 0.78, g = 0.61, b = 0.43 },
+}
+C_ClassColor = { GetClassColor = function(classFile) return RAID_CLASS_COLORS[classFile] end }
+
+-- Level colours: Forever 1.60.1's QuestDifficultyColors (Blizzard_FrameXMLBase/Constants.lua)
+-- and GetRelativeDifficultyColor (Blizzard_FrameXMLUtil/Mainline/DifficultyUtil.lua), whose
+-- green/grey line is the player's own UnitQuestTrivialLevelRange (Mock.trivialRange).
+QuestDifficultyColors = {
+    impossible = { r = 1.00, g = 0.10, b = 0.10 },
+    verydifficult = { r = 1.00, g = 0.50, b = 0.25 },
+    difficult = { r = 1.00, g = 0.82, b = 0.00 },
+    standard = { r = 0.25, g = 0.75, b = 0.25 },
+    trivial = { r = 0.50, g = 0.50, b = 0.50 },
+}
+function UnitQuestTrivialLevelRange() return Mock.trivialRange end
+function GetRelativeDifficultyColor(unitLevel, challengeLevel)
+    table.insert(Mock.levelColorCalls, { unitLevel, challengeLevel })
+    local levelDiff = challengeLevel - unitLevel
+    if levelDiff >= 5 then return QuestDifficultyColors.impossible
+    elseif levelDiff >= 3 then return QuestDifficultyColors.verydifficult
+    elseif levelDiff >= -4 then return QuestDifficultyColors.difficult
+    elseif -levelDiff <= UnitQuestTrivialLevelRange("player") then return QuestDifficultyColors.standard
+    else return QuestDifficultyColors.trivial end
+end
+
 -- Nameplates: Mock.plates[unit] is the base plate frame.
 C_NamePlate = { GetNamePlateForUnit = function(unit) return Mock.plates[unit] end }
 SOUNDKIT = { MAP_PING = 3175 }
@@ -600,6 +651,8 @@ function Mock.Reset()
     Mock.sent, Mock.sendResults, Mock.prefixes = {}, {}, {}
     Mock.sounds = {}
     Mock.friendList, Mock.bnFriends, Mock.plates = {}, {}, {}
+    Mock.roster, Mock.trivialRange, Mock.levelColorCalls = {}, 8, {}
+    CUSTOM_CLASS_COLORS = nil
     Mock.pins, Mock.mapProviders, Mock.shownMap, Mock.menu, Mock.mapRects = {}, {}, nil, nil, {}
     Mock.blocked = {}
     Mock.calls, Mock.itemRefs, Mock.gameCode = {}, {}, false

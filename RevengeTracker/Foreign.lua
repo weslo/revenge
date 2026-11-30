@@ -183,12 +183,18 @@ local function SubmitOne(raw, sourceId, sender, channel, now, noting)
         if not OwnedBySender(kill.victim.key, sender, channel) then
             return false, ("%s's death: not the sender's own"):format(tostring(kill.victim.name))
         end
+        -- A death arriving live (not a catch-up answer or saved data) alerts once. As with
+        -- Revenge's own (Share.lua), the game's level for the victim right then is the one
+        -- they died at, when the report has none (#45).
+        local live = raw.live == true and channel ~= "SAVED"
+        if live and not kill.victim.level then
+            local level, class = Identity.Lookup(kill.victim.guid)
+            kill.victim.level, kill.victim.class = level, kill.victim.class or class
+        end
         local what = noting and ("%s's death by %s in %s"):format(tostring(kill.victim.name),
             ns.Diagnostics.Names(kill.killers), tostring(kill.zone or "?")) or "a death"
         local stored, new = ns.Merge.SubmitKill(kill)
         if not stored then return false, what .. ": dismissed earlier" end
-        -- A death arriving live (not a catch-up answer or saved data) alerts once.
-        local live = raw.live == true and channel ~= "SAVED"
         if new and live then Try(ns.Alerts and ns.Alerts.FriendKilled, stored) end
         return true, what .. (new and ": new" or ": already known") .. (live and ", live" or "")
     elseif raw.type == "wanted" or raw.type == "withdrawal" then

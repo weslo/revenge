@@ -65,6 +65,11 @@ function eq(actual, expected, label)
     end
 end
 
+-- A line without its colour codes, to check what it says apart from how it's coloured.
+function Plain(text)
+    return (tostring(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
 function ok(value, label)
     if not value then error((label or "expected a true value") .. ", got " .. Show(value), 2) end
 end
@@ -75,7 +80,7 @@ function count(t)
     return n
 end
 
-for _, file in ipairs({ "test_identity", "test_merge", "test_foreign", "test_deaths", "test_tooltip", "test_store", "test_wanted", "test_list", "test_share", "test_alerts", "test_friends", "test_markers",
+for _, file in ipairs({ "test_identity", "test_names", "test_merge", "test_foreign", "test_deaths", "test_tooltip", "test_store", "test_wanted", "test_list", "test_share", "test_alerts", "test_friends", "test_markers",
                        "test_others", "test_adapters", "test_log", "test_demo", "test_maplink" }) do
     dofile(ROOT .. "/tests/" .. file .. ".lua")
 end
