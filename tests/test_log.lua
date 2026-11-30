@@ -136,7 +136,7 @@ test("your deaths: recorded with killers, place and sharing, or not recorded and
     LogOn()
     SeeGorvak()
     Die(KilledByGorvak())
-    eq(One("death", "recorded"), "recorded: killed by Gorvak Ashmane in Duskwood (map 1431, with position), new; 1 messages queued to share")
+    eq(One("death", "recorded"), "recorded: at level 40, killed by Gorvak Ashmane (41) in Duskwood (map 1431, with position), new; 1 messages queued to share")
     eq(One("out", "your death"), "your death: 1 messages queued to guild")
     Mock.inInstance = true
     Die(KilledByGorvak())
@@ -166,11 +166,11 @@ test("sharing: what goes out, what comes in by which route, and what's dropped a
     Mock.guild["Player-1-0000MIRA"] = true
     for _, m in ipairs(sent) do Mock.Deliver(m.text, "Mira", m.channel) end
     eq(One("in", "Mira Thornwood's death"),
-        "Mira Thornwood's death by guild (live): killed by Gorvak Ashmane in Duskwood, new")
+        "Mira Thornwood's death by guild (live): at level ?, killed by Gorvak Ashmane (41) in Duskwood, new")
     ok(One("in", "hello from Mira Thornwood by guild, asking since"))
     Mock.Advance(1)
     eq(One("alert", "killed"),
-       "killed: Mira Thornwood (guild) by Gorvak Ashmane in Duskwood (popup, chat with a map link)")
+       "killed: Mira Thornwood by Gorvak Ashmane (41) in Duskwood (popup, chat with a map link)")
     Mock.Advance(10)
     ok(One("out", "answered the hello on guild"), "the answer")
     -- The same death again, a message about someone else, and junk.
@@ -204,7 +204,7 @@ test("alerts say how they showed; tooltips and skulls once per player; pins once
     local ns = LogOn()
     KillOnMe(ns)
     SeeGorvak()
-    eq(One("alert", "nearby"), "nearby: Gorvak Ashmane: (1) You (popup, chat, sound)")
+    eq(One("alert", "nearby"), "nearby: Gorvak Ashmane (41): (1) You (popup, chat, sound)")
     Mock.units.mouseover = GORVAK_UNIT
     Mock.Hover("mouseover")
     eq(One("tooltip", "Gorvak"), "Gorvak Ashmane: (1) You")
@@ -233,7 +233,7 @@ test("the list: marked Wanted, taken off, dismissed from the map", function()
     ok(One("out", "your Wanted mark on Darrok Vane: 1 messages queued to guild"))
     local kill = KillOnMe(ns)
     ns.MapPins.Dismiss(kill.id)
-    eq(One("list", "dismissed"), "dismissed Anna Bright's death (killed by Gorvak Ashmane) from the map")
+    eq(One("list", "dismissed"), "dismissed Anna Bright's death (killed by Gorvak Ashmane (41)) from the map")
     local rows = ns.List.Rows()
     ns.List.Remove(rows[1])
     eq(One("list", "took"), "took Darrok Vane off the list")
@@ -266,7 +266,7 @@ test("other addons: the module, each report, a summary of their messages, import
     Mock.Deliver(RB("J", "anything"), "Mira", "GUILD", "DeathNote")
     Mock.Frames(3)
     eq(One("others", "Revenge Book from Mira"),
-        "Revenge Book from Mira by GUILD: 1 of 1 taken: Mira Thornwood's death by Gorvak Ashmane in Duskwood: new, live")
+        "Revenge Book from Mira by GUILD: 1 of 1 taken: Mira Thornwood's death by Gorvak Ashmane (60) in Duskwood: new, live")
     Mock.Advance(1)
     ok(One("alert", "killed: Mira Thornwood by Gorvak Ashmane"))
     -- Kill on Sight's list is read 20 seconds after the module starts.

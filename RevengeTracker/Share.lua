@@ -445,7 +445,11 @@ local function OnKill(msg, now, route)
     if msg.at > now + MAX_FUTURE or now - msg.at > MAX_AGE then
         return ns.Log("in", "%s's death by %s (%s): dropped, its time is out of range", msg.name, RouteText(route), live)
     end
+    -- The message has no class or level for the victim. For a death just now, the game's
+    -- level for them is the one they died at (#45), so ask it then; a catch-up answer can be
+    -- days old, and gets none. The class shows from the name cache or the game anyway.
     local victim = Player(msg)
+    if msg.type == "K" then victim.level, victim.class = Identity.Lookup(victim.guid) end
     local killers = {}
     for _, fields in ipairs(msg.killers) do
         local killer = Player(fields)
@@ -464,8 +468,9 @@ local function OnKill(msg, now, route)
     if not kill then
         return ns.Log("in", "%s's death by %s (%s): not taken, dismissed earlier", msg.name, RouteText(route), live)
     end
-    ns.Log("in", "%s's death by %s (%s): killed by %s in %s%s, %s", msg.name, RouteText(route), live, Names(killers),
-        tostring(kill.zone or "?"), msg.test and " (a test)" or "", new and "new" or "already known")
+    local at = msg.type == "K" and ("at level %s, "):format(tostring(victim.level or "?")) or ""
+    ns.Log("in", "%s's death by %s (%s): %skilled by %s in %s%s, %s", msg.name, RouteText(route), live, at,
+        Names(killers), tostring(kill.zone or "?"), msg.test and " (a test)" or "", new and "new" or "already known")
     -- A death just now (not a catch-up answer) alerts once.
     if new and msg.type == "K" then ns.Try(ns.Alerts and ns.Alerts.FriendKilled, kill) end
 end

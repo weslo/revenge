@@ -201,7 +201,7 @@ test("a death arriving live alerts once; a catch-up copy and saved data don't", 
     Submit({ Raw({ live = true }) }, "Mira", "GUILD")
     Mock.Advance(1)
     eq(#Mock.chat, 1)
-    ok(Mock.chat[1]:find("Mira Thornwood was killed by Gorvak Ashmane in Duskwood.", 1, true), Mock.chat[1])
+    ok(Plain(Mock.chat[1]):find("Mira Thornwood was killed by Gorvak Ashmane (41) in Duskwood.", 1, true), Mock.chat[1])
     Mock.chat = {}
     Submit({ Raw({ live = true, zone = "Elsewhere" }) }, "Mira", "GUILD")
     Submit({ Raw({ victim = { name = "Tavish Brightforge" } }) }, "Tavish", "GUILD")

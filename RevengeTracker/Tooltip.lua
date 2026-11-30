@@ -1,7 +1,9 @@
 -- Tooltip: one line under a recorded enemy's tooltip, e.g.
 --   [skull] (5) You, Mira, Tavish, +1 more
--- and, while the details key is held, one line per recent kill:
---   You · Hillsbrad Foothills · 2h ago
+-- and, while the details key is held, one line per recent kill, with the victim's level
+-- then (in the game's level colour, as their killer would have seen it):
+--   You (40) · Hillsbrad Foothills · 2h ago
+-- Names are in class colour.
 -- A player marked Wanted gets one more line after those:
 --   [skull] Wanted by you, Mira
 local _, ns = ...
@@ -68,8 +70,13 @@ local function NameList(first, others)
     return text
 end
 
+-- A first name, in class colour when `colored` (#44); the diagnostic log takes it plain.
+local function First(identity, colored)
+    return colored and Identity.ShortText(identity) or Identity.ShortName(identity)
+end
+
 -- "(5) You, Mira, Tavish, +1 more": You first, then the others newest first.
-function Tooltip.SummaryText(kills)
+function Tooltip.SummaryText(kills, colored)
     local seen, others, you = {}, {}, nil
     for _, kill in ipairs(kills) do
         local victim = kill.victim
@@ -79,7 +86,7 @@ function Tooltip.SummaryText(kills)
             if Identity.IsSelf(victim) then
                 you = L.YOU
             else
-                others[#others + 1] = Identity.ShortName(victim)
+                others[#others + 1] = First(victim, colored)
             end
         end
     end
@@ -87,7 +94,7 @@ function Tooltip.SummaryText(kills)
 end
 
 -- "Wanted by you, Mira": you first, then the other adders newest first.
-function Tooltip.WantedText(marks)
+function Tooltip.WantedText(marks, colored)
     local seen, others, you = {}, {}, nil
     for _, mark in ipairs(marks) do
         local by = mark.by
@@ -97,7 +104,7 @@ function Tooltip.WantedText(marks)
             if Identity.IsSelf(by) then
                 you = L.YOU_LOWER
             else
-                others[#others + 1] = Identity.ShortName(by)
+                others[#others + 1] = First(by, colored)
             end
         end
     end
@@ -105,13 +112,13 @@ function Tooltip.WantedText(marks)
 end
 
 -- What a player has against them: "(5) You, Mira, +1 more", "Wanted by Mira", or both,
--- joined by " · ". Nil when nothing recent.
-function Tooltip.Summary(identity, now)
+-- joined by " · ". Nil when nothing recent. Names are in class colour when `colored`.
+function Tooltip.Summary(identity, now, colored)
     local parts = {}
     local kills = Tooltip.RecentKillsBy(identity, now)
-    if #kills > 0 then parts[#parts + 1] = Tooltip.SummaryText(kills) end
+    if #kills > 0 then parts[#parts + 1] = Tooltip.SummaryText(kills, colored) end
     local marks = Tooltip.WantedMarksOn(identity)
-    if #marks > 0 then parts[#parts + 1] = Tooltip.WantedText(marks) end
+    if #marks > 0 then parts[#parts + 1] = Tooltip.WantedText(marks, colored) end
     if #parts == 0 then return nil end
     return table.concat(parts, " · ")
 end
@@ -132,11 +139,11 @@ local function AddLines(tooltip, unit)
     local now = ns.Now()
     local kills = Tooltip.RecentKillsBy(identity, now)
     if #kills > 0 then
-        tooltip:AddLine(SKULL .. Tooltip.SummaryText(kills), LINE_R, LINE_G, LINE_B)
+        tooltip:AddLine(SKULL .. Tooltip.SummaryText(kills, true), LINE_R, LINE_G, LINE_B)
         if DetailsWanted() then
             for i = 1, math.min(#kills, MAX_DETAILS) do
                 local kill = kills[i]
-                local text = ("%s · %s · %s"):format(Identity.LongName(kill.victim), kill.zone or L.UNKNOWN_ZONE, ns.Ago(now - kill.at))
+                local text = ("%s · %s · %s"):format(Identity.VictimText(kill), kill.zone or L.UNKNOWN_ZONE, ns.Ago(now - kill.at))
                 -- Known only from another addon: say which, in grey (Q-013).
                 local via = ns.Foreign and ns.Foreign.Via(kill)
                 if via then text = text .. VIA_COLOR .. L.VIA:format(via) .. "|r" end
@@ -149,7 +156,7 @@ local function AddLines(tooltip, unit)
     end
     local marks = Tooltip.WantedMarksOn(identity)
     if #marks > 0 then
-        tooltip:AddLine(SKULL .. Tooltip.WantedText(marks), LINE_R, LINE_G, LINE_B)
+        tooltip:AddLine(SKULL .. Tooltip.WantedText(marks, true), LINE_R, LINE_G, LINE_B)
     end
     if #kills > 0 or #marks > 0 then LogShown(identity, now) end
 end

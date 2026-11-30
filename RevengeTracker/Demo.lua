@@ -22,8 +22,11 @@ local Identity, Store, Merge = ns.Identity, ns.Store, ns.Merge
 
 -- Each death: whose, how long ago, and where its skull goes from yours (map units, 0..1).
 -- The tooltip lists You first, then the others newest first: Mira, then Tavish.
-local MIRA = { name = "Mira Thornwood", group = "guild" }
-local TAVISH = { name = "Tavish Reed", group = "friend" }
+-- The made-up players have a class, for the class colours (#44), and a level from the
+-- target's (#45): Mira 12 below, which the game colours grey or green, and Tavish one
+-- below, in yellow.
+local MIRA = { name = "Mira Thornwood", group = "guild", class = "PRIEST", below = 12 }
+local TAVISH = { name = "Tavish Reed", group = "friend", class = "HUNTER", below = 1 }
 local DEATHS = {
     { who = "you", ago = 25 * 60, dx = 0, dy = -0.05 },
     { who = MIRA, ago = 60, dx = -0.045, dy = 0.03, alert = true },
@@ -32,9 +35,11 @@ local DEATHS = {
 local MARK_AGO = 2 * 86400
 local EDGE = 0.02               -- skulls stay this far inside the map
 
-local function MadeUp(who)
+local function MadeUp(who, target)
     local identity = Identity.Make(who.name, nil)
     identity.demoGroup = who.group
+    identity.class = who.class
+    if target.level then identity.level = math.max(1, target.level - who.below) end
     return identity
 end
 
@@ -46,7 +51,7 @@ end
 -- Stages the demo on `target` (an identity). Returns true if it did, and whether the
 -- map got its skulls (not when your position can't be read).
 function Demo.Stage(target)
-    local me = Identity.Self()
+    local me = Identity.SelfNow()
     if not (me and target) then return false end
     local mapID, x, y, zone = ns.Deaths.WherePlayerIs()
     local mapped = mapID ~= nil and x ~= nil and y ~= nil
@@ -56,7 +61,7 @@ function Demo.Stage(target)
         Store.RemoveDemo()
         for _, death in ipairs(DEATHS) do
             local kill = Merge.SubmitKill({
-                victim = death.who == "you" and Identity.Copy(me) or MadeUp(death.who),
+                victim = death.who == "you" and Identity.Copy(me) or MadeUp(death.who, target),
                 killers = { Identity.Copy(target) },
                 at = now - death.ago,
                 precision = "exact",
@@ -69,7 +74,7 @@ function Demo.Stage(target)
             })
             if death.alert then alertFor = kill end
         end
-        Merge.SubmitWanted({ target = Identity.Copy(target), by = MadeUp(MIRA), at = now - MARK_AGO,
+        Merge.SubmitWanted({ target = Identity.Copy(target), by = MadeUp(MIRA, target), at = now - MARK_AGO,
                              sources = { demo = true }, own = true, demo = true })
     end)
     ns.Log("demo", "staged on %s, in %s (%s)", target.name, zone or "?", mapped and "with map skulls" or "no position")

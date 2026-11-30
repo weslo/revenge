@@ -20,6 +20,7 @@ local function ClassName(classFile)
     if type(names) == "table" and type(names[classFile]) == "string" then return names[classFile] end
     return classFile:sub(1, 1):upper() .. classFile:sub(2):lower()
 end
+List.ClassName = ClassName  -- "Rogue", for a map pin's single killer (MapPins.lua)
 
 -- "Level 41 Rogue", "Rogue", "Level 41" or "Not seen yet"
 local function WhoText(identity)
@@ -89,13 +90,13 @@ function List.Rows(now)
     return rows
 end
 
--- What a row shows: { name, who, what, when, row }
+-- What a row shows: { name, who, what, when, row }. Names are in class colour (#44).
 function List.Describe(row, now)
     local parts = {}
-    if #row.kills > 0 then parts[#parts + 1] = ns.Tooltip.SummaryText(row.kills) end
-    if #row.marks > 0 then parts[#parts + 1] = ns.Tooltip.WantedText(row.marks) end
+    if #row.kills > 0 then parts[#parts + 1] = ns.Tooltip.SummaryText(row.kills, true) end
+    if #row.marks > 0 then parts[#parts + 1] = ns.Tooltip.WantedText(row.marks, true) end
     return {
-        name = row.identity.name or "?",
+        name = Identity.InClassColor(row.identity, row.identity.name or "?"),
         who = WhoText(row.identity),
         what = table.concat(parts, " · "),
         when = ns.Ago((now or ns.Now()) - row.latest),

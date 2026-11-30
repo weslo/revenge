@@ -45,6 +45,13 @@ function Identity.Make(name, guid)
     return { name = name, key = key, guid = guid, partial = not IsFullName(name) or nil }
 end
 
+-- A level as the game gave it (1 to 100), or nil: unknown, hidden ("??" is -1) or secret.
+local function ValidLevel(level)
+    level = AccessibleNumber(level)
+    if not level or level < 1 or level > 100 or level ~= math.floor(level) then return nil end
+    return level
+end
+
 -- Identity of a player unit right now, or nil (not a player, or hidden).
 function Identity.FromUnit(unit)
     if not Try(UnitIsPlayer, unit) then return nil end
@@ -54,8 +61,7 @@ function Identity.FromUnit(unit)
     if not identity then return nil end
     local _, classFile = Try(UnitClass, unit)
     identity.class = AccessibleString(classFile)
-    local level = AccessibleNumber(Try(UnitLevel, unit))
-    identity.level = level and level > 0 and level or nil
+    identity.level = ValidLevel(Try(UnitLevel, unit))
     identity.guild = AccessibleString(Try(GetGuildInfo, unit))
     identity.faction = AccessibleString(Try(UnitFactionGroup, unit))
     return identity
@@ -64,6 +70,16 @@ end
 function Identity.Self()
     if not Identity.self then Identity.self = Identity.FromUnit("player") end
     return Identity.self
+end
+
+-- A copy of you with your level right now. Self() is read once, at login, so its level
+-- is the one you logged in with; a death records the level you died at (#45).
+function Identity.SelfNow()
+    local me = Identity.Self()
+    if not me then return nil end
+    local copy = Identity.Copy(me)
+    copy.level = ValidLevel(Try(UnitLevel, "player")) or copy.level
+    return copy
 end
 
 function Identity.IsSelf(identity)
@@ -119,8 +135,10 @@ function Identity.Copy(identity)
     return copy
 end
 
--- Fills in an identity from the cache and GetPlayerInfoByGUID.
-function Identity.Resolve(identity)
+-- Fills in an identity from the cache and GetPlayerInfoByGUID. With keepLevel, its level
+-- is left as it is: a death's players keep the level they had then, or none (#45), not
+-- one the cache or the game has from another time.
+function Identity.Resolve(identity, keepLevel)
     if not identity then return nil end
     local guid = identity.guid
     if guid then
@@ -130,15 +148,14 @@ function Identity.Resolve(identity)
                 identity.name, identity.key, identity.partial = cached.n, Identity.Key(cached.n), nil
             end
             identity.class = identity.class or cached.c
-            identity.level = identity.level or cached.l
+            if not keepLevel then identity.level = identity.level or cached.l end
             identity.guild = identity.guild or cached.g
             identity.faction = identity.faction or cached.f
         end
-        if not identity.class or not identity.level then
+        if not identity.class or not identity.name or (not identity.level and not keepLevel) then
             local _, classFile, _, _, _, name, _, level = Try(GetPlayerInfoByGUID, guid)
             identity.class = identity.class or AccessibleString(classFile)
-            level = AccessibleNumber(level)
-            identity.level = identity.level or (level and level > 0 and level) or nil
+            if not keepLevel then identity.level = identity.level or ValidLevel(level) end
             if not identity.name then
                 identity.name = AccessibleString(name)
                 identity.key = Identity.Key(identity.name)
@@ -198,14 +215,165 @@ function Identity.Group(identity)
     return nil
 end
 
--- Full display name with "(friend)" or "(guild)", or "You".
-function Identity.LongName(identity)
-    local group = Identity.Group(identity)
-    if group == "you" then return ns.L.YOU end
-    local name = identity.name or "?"
-    if group == "guild" then return ns.L.AS_GUILD:format(name) end
-    if group == "friend" then return ns.L.AS_FRIEND:format(name) end
-    return name
+---------------------------------------------------------------------------
+-- A player's level and class right now (#45), from whatever the game has on them
+---------------------------------------------------------------------------
+local ROSTER_LEVEL, ROSTER_CLASS, ROSTER_GUID = 4, 11, 17   -- GetGuildRosterInfo's returns
+
+local function FromRoster(guid)
+    if type(GetGuildRosterInfo) ~= "function" then return nil end
+    for i = 1, AccessibleNumber(Try(GetNumGuildMembers)) or 0 do
+        local info = { Try(GetGuildRosterInfo, i) }
+        if AccessibleString(info[ROSTER_GUID]) == guid then
+            return ValidLevel(info[ROSTER_LEVEL]), AccessibleString(info[ROSTER_CLASS])
+        end
+    end
+end
+
+local function FromFriends(guid)
+    if not (C_FriendList and C_FriendList.GetFriendInfoByIndex) then return nil end
+    for i = 1, AccessibleNumber(Try(C_FriendList.GetNumFriends)) or 0 do
+        local info = ns.Accessible(Try(C_FriendList.GetFriendInfoByIndex, i))
+        if type(info) == "table" and AccessibleString(info.guid) == guid then return ValidLevel(info.level) end
+    end
+end
+
+local function FromBattleNet(guid)
+    if not (C_BattleNet and C_BattleNet.GetGameAccountInfoByGUID) then return nil end
+    local game = ns.Accessible(Try(C_BattleNet.GetGameAccountInfoByGUID, guid))
+    return type(game) == "table" and ValidLevel(game.characterLevel) or nil
+end
+
+-- Level and class file name of a player by GUID, from the first of: a unit that is them
+-- (target, mouseover, a nameplate, your group), the guild roster, the friends list,
+-- Battle.net, the game's player cache. Either can be nil. A third result, true, says the
+-- game hides their level from you ("??": 10 or more above you), so no older one should
+-- stand in for it.
+function Identity.Lookup(guid)
+    if type(guid) ~= "string" then return nil end
+    local level, class
+    local unit = AccessibleString(Try(UnitTokenFromGUID, guid))
+    if unit then
+        local shown = AccessibleNumber(Try(UnitLevel, unit))
+        class = AccessibleString(select(2, Try(UnitClass, unit)))
+        if shown == -1 then return nil, class, true end
+        level = ValidLevel(shown)
+    end
+    if not level or not class then
+        local rosterLevel, rosterClass = FromRoster(guid)
+        level, class = level or rosterLevel, class or rosterClass
+    end
+    level = level or FromFriends(guid) or FromBattleNet(guid)
+    if not level or not class then
+        local _, classFile, _, _, _, _, _, cachedLevel = Try(GetPlayerInfoByGUID, guid)
+        level, class = level or ValidLevel(cachedLevel), class or AccessibleString(classFile)
+    end
+    return level, class
+end
+
+---------------------------------------------------------------------------
+-- How a player shows (#44, #45, #46): the name in class colour, then the level
+---------------------------------------------------------------------------
+-- "ffc79c6e" from a colour table ({ r, g, b } from 0 to 1), or nil.
+local function ColorCode(color)
+    if type(color) ~= "table" then return nil end
+    local r, g, b = AccessibleNumber(color.r), AccessibleNumber(color.g), AccessibleNumber(color.b)
+    if not (r and g and b) then return nil end
+    local function Byte(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
+    return ("ff%02x%02x%02x"):format(Byte(r), Byte(g), Byte(b))
+end
+
+-- Colour code of a class file name ("ROGUE"), or nil. An addon's CUSTOM_CLASS_COLORS
+-- comes first, as many addons honour it; then the game's.
+function Identity.ClassColorCode(classFile)
+    if type(classFile) ~= "string" then return nil end
+    local custom = type(CUSTOM_CLASS_COLORS) == "table" and ColorCode(CUSTOM_CLASS_COLORS[classFile])
+    if custom then return custom end
+    local game = C_ClassColor and C_ClassColor.GetClassColor and ColorCode(Try(C_ClassColor.GetClassColor, classFile))
+    if game then return game end
+    return type(RAID_CLASS_COLORS) == "table" and ColorCode(RAID_CLASS_COLORS[classFile]) or nil
+end
+
+-- A player's class file name: stored with them, or from the name cache or the game.
+-- Classes don't change, so any of these will do.
+function Identity.ClassOf(identity)
+    if not identity then return nil end
+    if identity.class then return identity.class end
+    local guid = identity.guid
+    if not guid then return nil end
+    local cached = ns.db and ns.db.names[guid]
+    if type(cached) == "table" and cached.c then return cached.c end
+    local _, classFile = Try(GetPlayerInfoByGUID, guid)
+    return AccessibleString(classFile)
+end
+
+local function Wrap(code, text)
+    return code and ("|c%s%s|r"):format(code, text) or text
+end
+
+-- `text` in the player's class colour, when their class is known.
+function Identity.InClassColor(identity, text)
+    return Wrap(Identity.ClassColorCode(Identity.ClassOf(identity)), text)
+end
+
+-- The game's colour for `level` as seen from `fromLevel` (its GetRelativeDifficultyColor,
+-- as on a target's level: grey far below, then green, yellow, orange and red above), as
+-- a colour code; nil when either level is unknown or the game has no such colour.
+function Identity.LevelColorCode(fromLevel, level)
+    if not (fromLevel and level) then return nil end
+    return ColorCode(Try(GetRelativeDifficultyColor, fromLevel, level))
+end
+
+local function WithLevel(text, level, levelCode)
+    if not level then return text end
+    return ns.L.NAME_LEVEL:format(text, Wrap(levelCode, tostring(level)))
+end
+
+-- "Gorvak Ashmane (60)": the name in class colour and the level, when known, in the
+-- line's own colour.
+function Identity.NameText(identity)
+    return WithLevel(Identity.InClassColor(identity, identity.name or "?"), identity.level)
+end
+
+-- The first name in class colour, as in "(5) You, Mira, Tavish".
+function Identity.ShortText(identity)
+    return Identity.InClassColor(identity, Identity.ShortName(identity))
+end
+
+-- The highest level among players, or nil when none is known.
+function Identity.TopLevel(identities)
+    local top
+    for _, identity in ipairs(identities or {}) do
+        if identity.level and (not top or identity.level > top) then top = identity.level end
+    end
+    return top
+end
+
+-- A death's victim: "Mira Thornwood (32)" or "You (40)", with the level they had then
+-- coloured by how the highest-level killer would see it, so a grey level is a kill far
+-- below the killer.
+function Identity.VictimText(kill)
+    local victim = kill.victim
+    local levelCode = Identity.LevelColorCode(Identity.TopLevel(kill.killers), victim.level)
+    local name = Identity.IsSelf(victim) and ns.L.YOU or Identity.InClassColor(victim, victim.name or "?")
+    return WithLevel(name, victim.level, levelCode)
+end
+
+-- For the diagnostic log: "Gorvak Ashmane (60)", or the name alone. No colour codes.
+function Identity.LogName(identity)
+    return WithLevel(identity.name or "?", identity.level)
+end
+
+-- "Gorvak Ashmane (60), Brakka Stonefist, +2 more": the first `max` killers, then how many
+-- more. `plain` leaves out the colour codes, for the diagnostic log.
+function Identity.KillersText(killers, max, plain)
+    local names = {}
+    for i = 1, math.min(#killers, max) do
+        names[i] = plain and Identity.LogName(killers[i]) or Identity.NameText(killers[i])
+    end
+    local text = table.concat(names, ns.L.LIST_AND)
+    if #killers > max then text = text .. ns.L.LIST_AND .. ns.L.MORE:format(#killers - max) end
+    return text
 end
 
 function Identity:OnLogin()

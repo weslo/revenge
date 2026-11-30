@@ -99,13 +99,13 @@ function ns.Log(kind, fmt, ...)
     pcall(Add, tostring(kind), fmt, ...)
 end
 
--- "Gorvak Ashmane, Darrok Vane +2": names of identities, for a line.
+-- "Gorvak Ashmane (60), Darrok Vane +2": names of identities, with levels when known.
 function Diagnostics.Names(identities)
     if type(identities) ~= "table" then return "-" end
     local names = {}
     for i = 1, math.min(#identities, MAX_NAMES) do
         local identity = identities[i]
-        names[i] = type(identity) == "table" and identity.name or "?"
+        names[i] = type(identity) == "table" and ns.Identity.LogName(identity) or "?"
     end
     local text = table.concat(names, ", ")
     if #identities > MAX_NAMES then text = text .. " +" .. (#identities - MAX_NAMES) end

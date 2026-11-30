@@ -102,7 +102,7 @@ test("your death goes to the guild at once, and shows on the killer's tooltip fo
     eq(Strip(lines[1]), "(1) Anna")
     Mock.keys.shift = true
     lines = HoverGorvak()
-    eq(lines[2], "Anna Bright (guild) · Duskwood · 1m ago")
+    eq(Plain(lines[2]), "Anna Bright · Duskwood · 1m ago")
 end)
 
 test("a repeated death changes nothing, live or in an answer", function()

@@ -81,8 +81,8 @@ part that matters. `/revenge demo clear` removes it all afterwards.
 3. **Wanted:** the line below it, "Wanted by Mira", a mark by the demo's made-up guildmate.
 4. **Killer nearby:** clear your target, then target the player again: the popup and its chat line.
    It shows at most once every 5 minutes per player, and the popup fades after about 4 seconds.
-5. **Friend killed:** the popup a second after `/revenge demo`, "Mira Thornwood (guild) was killed
-   by …" with the zone below. Type `/revenge demo` again for another go.
+5. **Friend killed:** the popup a second after `/revenge demo`, "Mira Thornwood (29) was killed
+   by …" with the zone below. Her level is 12 below your target's, in the game's grey or green. Type `/revenge demo` again for another go.
 6. **Nameplate:** the skull beside the player's nameplate.
 7. **World map:** open the map of the zone you're in: three skulls near you, coral for yours,
    yellow for a guildmate's and blue for a friend's. Hover one for who and when.

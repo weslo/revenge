@@ -1,5 +1,16 @@
 # Revenge changelog
 
+## Unreleased
+
+- Player names show in their class colours: in alerts, tooltips, on the map and in the settings
+  list.
+- Levels show after names, as they were at the kill: "Mira Thornwood (32) was killed by Gorvak
+  Ashmane (60)". The victim's level is in the game's level colour as their killer saw it, so a grey
+  level means the killer was far above them. Your own deaths now record the level you died at, and
+  a killer's level is the one they had then. A level Revenge can't know, such as a hidden "??"
+  level or a friend's death that only arrives later, shows nothing rather than a guess.
+- Names no longer end in "(guild)" or "(friend)". The map skull's colour still tells them apart.
+
 ## v0.6.2
 
 - When a friend or guildmate is killed, the chat line ends with a **[Show on map]** link to where

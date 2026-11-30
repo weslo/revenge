@@ -40,44 +40,32 @@ local function Show(title, detail, chat, sound)
     return #how > 0 and table.concat(how, ", ") or "not shown: popup and chat are both off"
 end
 
--- What a nearby player has against them: "(5) You, Mira, +1 more", "Wanted by Mira",
--- or both. Nil when nothing recent.
-local function Summary(identity, now)
-    return ns.Tooltip.Summary(identity, now)
-end
-
--- A player came into view. Returns true if it alerted.
+-- A player came into view. Returns true if it alerted. Their name is in class colour, with
+-- their level now; so are the names in what they have against them (#44, #45).
 function Alerts.Seen(identity)
     if not (identity and Setting("alertNearby")) or Try(IsInInstance) then return false end
     if Identity.IsSelf(identity) then return false end
     local id = identity.guid or identity.key
     local now = ns.Now()
     if not id or (lastNearby[id] and now - lastNearby[id] < NEARBY_COOLDOWN) then return false end
-    local summary = Summary(identity, now)
+    -- What they have against them: "(5) You, Mira, +1 more", "Wanted by Mira", or both.
+    local summary = ns.Tooltip.Summary(identity, now, true)
     if not summary then return false end
     lastNearby[id] = now
-    local name = identity.name or "?"
+    local name = Identity.NameText(identity)
     local how = Show(L.ALERT_NEARBY:format(name), summary, L.ALERT_NEARBY_CHAT:format(name, summary), true)
-    ns.Log("alert", "nearby: %s: %s (%s)", name, summary, how)
+    ns.Log("alert", "nearby: %s: %s (%s)", Identity.LogName(identity), ns.Tooltip.Summary(identity, now), how)
     return true
 end
 
-local function KillerNames(kill)
-    local names = {}
-    for i = 1, math.min(#kill.killers, MAX_KILLER_NAMES) do names[i] = kill.killers[i].name or "?" end
-    local text = table.concat(names, L.LIST_AND)
-    if #kill.killers > MAX_KILLER_NAMES then
-        text = text .. L.LIST_AND .. L.MORE:format(#kill.killers - MAX_KILLER_NAMES)
-    end
-    return text
-end
-
 -- A friend's or guildmate's death just arrived (Share.lua), as stored after the merge.
+-- The victim shows with the level they had then, coloured by the level gap to their
+-- killer; the killers with theirs (#45).
 function Alerts.FriendKilled(kill)
     if not (kill and Setting("alertFriendKilled")) or Identity.IsSelf(kill.victim) then return end
     ns.After(KILLED_DELAY, function()
-        local victim = Identity.LongName(kill.victim)
-        local killers = KillerNames(kill)
+        local victim = Identity.VictimText(kill)
+        local killers = Identity.KillersText(kill.killers, MAX_KILLER_NAMES)
         local zone = kill.zone
         -- A test kill says so; the demo's (Demo.lua) is staged for a screenshot, so it doesn't.
         local test = kill.test and not kill.demo and L.ALERT_TEST or ""
@@ -93,7 +81,8 @@ function Alerts.FriendKilled(kill)
         if link then chat = chat .. " " .. link end
         local how = Show(title, zone, chat, false)
         if link then how = how:gsub("chat", "chat with a map link", 1) end
-        ns.Log("alert", "killed: %s by %s in %s%s (%s)", victim, killers, zone or "?",
+        ns.Log("alert", "killed: %s by %s in %s%s (%s)", Identity.LogName(kill.victim),
+            Identity.KillersText(kill.killers, MAX_KILLER_NAMES, true), zone or "?",
             kill.demo and ", the demo" or kill.test and ", a test" or "", how)
     end)
 end
