@@ -21,6 +21,7 @@ List.lua
 Friends.lua
 Share.lua
 Popup.lua
+MapLink.lua
 Alerts.lua
 Nameplates.lua
 MapPins.lua

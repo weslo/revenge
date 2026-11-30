@@ -1,5 +1,14 @@
 # Revenge changelog
 
+## Unreleased
+
+- When a friend or guildmate is killed, the chat line ends with a **[Show on map]** link to where
+  they died. Clicking it opens your world map there, puts your map pin on the spot and starts the
+  arrow to it, the way the game's own map pin links do. That works in combat too, though there the
+  arrow waits until the fight ends. With OpenMap's stitched map, the view moves to the spot, and with
+  TomTom loaded, the spot becomes a TomTom waypoint too. A death with no known position, which some
+  other addons' reports lack, gets no link.
+
 ## v0.6.1
 
 - Opening the world map during combat no longer sets off "action blocked" errors from Revenge in

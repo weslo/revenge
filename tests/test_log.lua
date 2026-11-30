@@ -169,7 +169,8 @@ test("sharing: what goes out, what comes in by which route, and what's dropped a
         "Mira Thornwood's death by guild (live): killed by Gorvak Ashmane in Duskwood, new")
     ok(One("in", "hello from Mira Thornwood by guild, asking since"))
     Mock.Advance(1)
-    eq(One("alert", "killed"), "killed: Mira Thornwood (guild) by Gorvak Ashmane in Duskwood (popup, chat)")
+    eq(One("alert", "killed"),
+       "killed: Mira Thornwood (guild) by Gorvak Ashmane in Duskwood (popup, chat with a map link)")
     Mock.Advance(10)
     ok(One("out", "answered the hello on guild"), "the answer")
     -- The same death again, a message about someone else, and junk.

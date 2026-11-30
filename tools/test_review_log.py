@@ -25,6 +25,7 @@ LOG = [
     f"{T + 60} out your death: 1 messages queued to guild",
     f"{T + 90} in Mira Thornwood's death by guild (live): killed by Gorvak Ashmane in Duskwood, new",
     f"{T + 91} alert killed: Mira Thornwood (guild) by Gorvak Ashmane in Duskwood (popup, chat)",
+    f"{T + 92} alert map link: Mira Thornwood's death, map 1431 (42.0, 61.0), followed",
     f"{T + 95} in hello from Mira Thornwood by guild, asking since 1d ago",
     f"{T + 120} alert nearby: Gorvak Ashmane: (2) You, Mira (popup, chat, sound)",
     f"{T + 121} skull Gorvak Ashmane: (2) You, Mira",
@@ -113,6 +114,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(found[("V-015", "Revenge Book reports")], 1)
         self.assertEqual(found[("V-016", "Grudgekeeper reports")], 0)
         self.assertEqual(found[("V-019", "the module, breakers and summaries")], 1)
+        self.assertEqual(found[("V-022", "map links clicked on death alerts")], 1)
         self.assertEqual(found[("-", "messages turned away")], 1)
         self.assertEqual(found[("-", "sending held back (combat, an instance, the chat lockdown)")], 1)
         self.assertEqual(found[("-", "errors Revenge caught")], 1)
@@ -135,7 +137,7 @@ class ReviewTests(unittest.TestCase):
         text = review_log.review(self.path)
         self.assertIn("death    recorded: killed by Gorvak Ashmane", text)
         self.assertEqual(text.count("-" * 72), 2, "a rule before each session")
-        self.assertIn("log: 17 lines", text)
+        self.assertIn("log: 18 lines", text)
         self.assertIn("  V-008  friend or guildmate killed alerts: 1", text)
         self.assertIn("alert killed: Mira Thornwood (guild)", text, "the newest example")
         self.assertIn("deaths stored: 2 (1 from Revenge itself)", text)

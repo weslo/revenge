@@ -31,6 +31,7 @@ read_globals = {
     "C_NamePlate", "C_BattleNet", "BNGetNumFriends", "BNSendGameData", "BNET_CLIENT_WOW", "WOW_PROJECT_ID",
     "WorldMapFrame", "CreateFromMixins", "Mixin", "MapCanvasDataProviderMixin", "MapCanvasPinMixin", "MenuUtil",
     "IsInRaid", "GetNumGroupMembers", "GetBuildInfo",
+    "C_SuperTrack", "hooksecurefunc", "SetItemRef",
 }
 
 -- The optional module reads other addons' saved data (never writes it), and Revenge's

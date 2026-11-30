@@ -123,7 +123,8 @@ test("the demo's death alert shows once, as a real one would, without (test)", f
     Demo()
     Lines()
     Mock.Advance(1)
-    eq(table.concat(Lines(), " / "), "Mira Thornwood (guild) was killed by Gorvak Ashmane in Duskwood.")
+    eq(table.concat(Lines(), " / "), "Mira Thornwood (guild) was killed by Gorvak Ashmane in Duskwood."
+       .. " |cffffff00|Hworldmap:1431:3750:6400|h[Show on map]|h|r", "with the link to her skull")
     local popups = ShownPopups(ns)
     eq(#popups, 1)
     eq(popups[1].title.text, "Mira Thornwood (guild) was killed by Gorvak Ashmane")
@@ -132,7 +133,7 @@ test("the demo's death alert shows once, as a real one would, without (test)", f
     eq(#Lines(), 0, "once")
     local log = table.concat(RevengeTrackerDB.log, "\n")
     ok(log:find("demo staged on Gorvak Ashmane, in Duskwood (with map skulls)", 1, true), "the staging is logged")
-    ok(log:find("killed: Mira Thornwood (guild) by Gorvak Ashmane in Duskwood, the demo (popup, chat)", 1, true),
+    ok(log:find("killed: Mira Thornwood (guild) by Gorvak Ashmane in Duskwood, the demo (popup, chat with a map link)", 1, true),
        "the alert's line says it was the demo")
 end)
 
