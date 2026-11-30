@@ -59,11 +59,14 @@ CurseForge app can install and update it too.
   push to `main`. It also builds the release zip with the
   [BigWigs packager](https://github.com/BigWigsMods/packager) (settings in `.pkgmeta`), without
   uploading it, and `tools/check_package.py` checks that the zip holds only the two addon folders.
-- To release: add the version's section to the top of `CHANGELOG.md`, merge it, then tag `main`
-  (`git tag v0.2.0`, `git push origin v0.2.0`). The workflow publishes the GitHub release, with
-  the zip and the `release.json` that instawow reads. The TOC's `@project-version@` becomes the tag.
-  Then it uploads the same build to CurseForge with the `CF_API_TOKEN` secret, where it shows once a
-  moderator approves the file ([listing notes](docs/curseforge/listing.md)).
+- To release, follow the [release checklist](docs/RELEASING.md). In short: a pull request renames
+  the changelog's `Unreleased` section to the version, and once it's merged, the squash commit gets
+  the tag (`git tag -a vX.Y.Z -m "Revenge vX.Y.Z: ..."`, `git push origin vX.Y.Z`). The workflow
+  checks that the changelog's top section is that version (`tools/check_changelog.py`), then
+  publishes the GitHub release, with the zip and the `release.json` that instawow reads. The TOC's
+  `@project-version@` becomes the tag. Then it uploads the same build to CurseForge with the
+  `CF_API_TOKEN` secret, where it shows once a moderator approves the file
+  ([listing notes](docs/curseforge/listing.md)).
 
 - What it will do: [requirements](docs/plans/revenge/REQUIREMENTS.md)
 - Build order and progress: [implementation matrix](docs/plans/revenge/IMPLEMENTATION-MATRIX.md)
