@@ -123,6 +123,8 @@ L.ALERT_KILLED = "%s was killed by %s"                    -- popup title; the zo
 L.ALERT_KILLED_CHAT = "%s was killed by %s."
 L.ALERT_KILLED_CHAT_ZONE = "%s was killed by %s in %s."
 L.ALERT_TEST = " (test)"
+L.ALERT_MAP_LINK = "Show on map"                         -- the link after the killed chat line
+L.ALERT_MAP_TITLE = "Where %s died"                      -- TomTom's name for the waypoint
 
 -- Map pins
 L.PIN_KILLED_BY = "Killed by %s"

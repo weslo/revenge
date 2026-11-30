@@ -341,7 +341,89 @@ C_Map = {
         function p:GetXY() return self.x, self.y end
         return p
     end,
+    -- Your map waypoint. Each set is noted with whose code made it (Mock.Whose).
+    CanSetUserWaypointOnMap = function(mapID) return Mock.maps[mapID] ~= nil and not Mock.noWaypoint[mapID] end,
+    GetUserWaypointFromHyperlink = function(link)
+        local mapID, x, y = link:match("^worldmap:(%d+):(%d+):(%d+)$")
+        if mapID then return { uiMapID = tonumber(mapID), position = { x = x / 10000, y = y / 10000 } } end
+    end,
+    SetUserWaypoint = function(point)
+        if not C_Map.CanSetUserWaypointOnMap(point.uiMapID) then return false end
+        Mock.waypoint = { uiMapID = point.uiMapID, position = { x = point.position.x, y = point.position.y } }
+        Mock.Note("SetUserWaypoint")
+        return true
+    end,
+    GetUserWaypoint = function() return Mock.waypoint end,
 }
+C_SuperTrack = {
+    SetSuperTrackedUserWaypoint = function(on)
+        Mock.superTracked = on
+        Mock.Note("SetSuperTrackedUserWaypoint")
+    end,
+    IsSuperTrackingUserWaypoint = function() return Mock.superTracked end,
+}
+
+-- Calls that carry the caller's taint into the game's map or tracker: noted as the game's
+-- (inside the game's own code, Mock.gameCode) or the addon's, and whether in combat.
+function Mock.Note(call)
+    table.insert(Mock.calls, { call = call, by = Mock.gameCode and "game" or "addon", combat = Mock.inCombat == true })
+end
+function Mock.Whose(call)
+    local out = {}
+    for _, c in ipairs(Mock.calls) do
+        if c.call == call then out[#out + 1] = c.by .. (c.combat and " in combat" or "") end
+    end
+    return table.concat(out, ", ")
+end
+
+-- The game's map opening (Blizzard_WorldMap): ShowUIPanel refuses an addon's call in combat.
+function OpenWorldMap(mapID)
+    if Mock.inCombat and not Mock.gameCode then
+        table.insert(Mock.blocked, "ShowUIPanel")
+        return
+    end
+    Mock.Note("OpenWorldMap")
+    Mock.ShowMap(mapID)
+end
+function OpenMapToUserWaypoint()
+    local waypoint = C_Map.GetUserWaypoint()
+    if waypoint then
+        OpenWorldMap(waypoint.uiMapID)
+        Mock.pinged = true
+    end
+end
+
+-- The game's SetItemRef, as Forever 1.60.1's ItemRef.lua and ItemRefHandlers.lua run a
+-- chat link click: the map pin link sets the waypoint and opens the map on it.
+local function GameSetItemRef(link)
+    Mock.gameCode = true
+    if link:match("^worldmap:") then
+        local waypoint = C_Map.GetUserWaypointFromHyperlink(link)
+        if waypoint and C_Map.SetUserWaypoint(waypoint) then OpenMapToUserWaypoint() end
+    else
+        table.insert(Mock.itemRefs, link)
+    end
+    Mock.gameCode = false
+end
+
+-- A post-hook, as the game's: runs after the original, with its arguments.
+function hooksecurefunc(tbl, name, hook)
+    if type(tbl) ~= "table" then tbl, name, hook = _G, tbl, name end
+    local original = tbl[name]
+    tbl[name] = function(...)
+        original(...)
+        hook(...)
+    end
+end
+
+-- Clicks the first link in a chat line, as the chat frame does (ChatFrameMixin:OnHyperlinkClick).
+-- Returns the link, or nil when the line has none.
+function Mock.ClickLink(line, button)
+    local link, label = line:match("|H(.-)|h(.-)|h")
+    if not link then return nil end
+    SetItemRef(link, "|H" .. link .. "|h" .. label .. "|h", button or "LeftButton", DEFAULT_CHAT_FRAME)
+    return link
+end
 C_DeathRecap = {
     HasRecapEvents = function() return Mock.recap ~= nil and #Mock.recap > 0 end,
     GetRecapEvents = function() return Mock.recap end,
@@ -520,6 +602,10 @@ function Mock.Reset()
     Mock.friendList, Mock.bnFriends, Mock.plates = {}, {}, {}
     Mock.pins, Mock.mapProviders, Mock.shownMap, Mock.menu, Mock.mapRects = {}, {}, nil, nil, {}
     Mock.blocked = {}
+    Mock.calls, Mock.itemRefs, Mock.gameCode = {}, {}, false
+    Mock.waypoint, Mock.superTracked, Mock.pinged, Mock.noWaypoint = nil, false, false, {}
+    SetItemRef = GameSetItemRef
+    OpenMapAPI, TomTom = nil, nil
     WorldMapFrame.shown = false
     Mock.inGuild, Mock.inCombat, Mock.chatLockdown = true, false, false
     Mock.maps = { [1431] = "Duskwood", [1433] = "Redridge Mountains" }

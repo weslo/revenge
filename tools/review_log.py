@@ -196,6 +196,7 @@ CHECKS = [
     ("V-017", "HeadHunter reports", "others", _has("HeadHunter ", "headhunter ")),
     ("V-018", "Kill on Sight's list", "others", _has("Kill on Sight", "killonsight ")),
     ("V-019", "the module, breakers and summaries", "others", _has("module", "paused", "last 10 minutes")),
+    ("V-022", "map links clicked on death alerts", "alert", lambda t: t.startswith("map link")),
     ("-", "messages turned away", "in", lambda t: t.startswith("dropped")),
     ("-", "messages the game refused or that never went", "out", _has("refused", "dropped")),
     ("-", "sending held back (combat, an instance, the chat lockdown)", "out",

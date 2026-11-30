@@ -4,7 +4,8 @@
 --   - Friend or guildmate killed: their death was just shared (not a catch-up answer).
 --     Once per death.
 -- Each shows as the small popup (Popup.lua) and/or a chat line. The sound is for the
--- killer-nearby chat line and can be switched off.
+-- killer-nearby chat line and can be switched off. The killed chat line ends with a
+-- [Show on map] link to where they died, when the death has a position (MapLink.lua).
 local _, ns = ...
 
 local Alerts = ns.RegisterModule("Alerts", {})
@@ -87,7 +88,11 @@ function Alerts.FriendKilled(kill)
         else
             chat = L.ALERT_KILLED_CHAT:format(victim, killers) .. test
         end
+        -- The game's own map pin link to where they died (MapLink.lua), when there's a position.
+        local link = ns.MapLink and Try(ns.MapLink.For, kill)
+        if link then chat = chat .. " " .. link end
         local how = Show(title, zone, chat, false)
+        if link then how = how:gsub("chat", "chat with a map link", 1) end
         ns.Log("alert", "killed: %s by %s in %s%s (%s)", victim, killers, zone or "?",
             kill.demo and ", the demo" or kill.test and ", a test" or "", how)
     end)

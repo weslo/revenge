@@ -120,6 +120,9 @@ test("popups stack, three at most", function()
 end)
 
 ---------------------------------------------------------------------------
+-- The map link after a killed line: the game's own map pin link to 1431 (0.42, 0.61).
+local LINK = " |cffffff00|Hworldmap:1431:4200:6100|h[Show on map]|h|r"
+
 local function GuildKill(id, killers, kind, extra)
     local fields = { kind or "K", "Anna Bright", "1-AAAA0001", id, tostring(Mock.now - 30), "1431", "420", "610",
                      extra or "" }
@@ -137,7 +140,7 @@ test("a guildmate's death just now alerts once; answers and repeats don't", func
     Mock.Deliver(GuildKill("k1", { "Gorvak Ashmane" }), "Anna")
     eq(#Lines(), 0, "waits a moment for the rest of the death")
     Mock.Advance(1)
-    eq(table.concat(Lines(), " / "), "Anna Bright (guild) was killed by Gorvak Ashmane in Duskwood.")
+    eq(table.concat(Lines(), " / "), "Anna Bright (guild) was killed by Gorvak Ashmane in Duskwood." .. LINK)
     eq(ShownPopups(ns)[1].title.text, "Anna Bright (guild) was killed by Gorvak Ashmane")
     eq(ShownPopups(ns)[1].detail.text, "Duskwood")
     Mock.Deliver(GuildKill("k1", { "Gorvak Ashmane" }), "Anna")
@@ -155,7 +158,7 @@ test("a death in several messages alerts once, naming its killers", function()
     Mock.Deliver(GuildKill("k5", { "Velka Duskmantle", "Ruskar Redtusk" }), "Anna")
     Mock.Advance(1)
     eq(table.concat(Lines(), " / "),
-       "Anna Bright was killed by Gorvak Ashmane, Shazra Vex, Velka Duskmantle, +1 more in Duskwood.")
+       "Anna Bright was killed by Gorvak Ashmane, Shazra Vex, Velka Duskmantle, +1 more in Duskwood." .. LINK)
 end)
 
 test("a shared test kill alerts as a test; the alert can be switched off", function()
@@ -164,7 +167,7 @@ test("a shared test kill alerts as a test; the alert can be switched off", funct
     Mock.Fire("PLAYER_LOGIN")
     Mock.Deliver(GuildKill("k9", { "Gorvak Ashmane" }, "K", "t"), "Anna")
     Mock.Advance(1)
-    eq(table.concat(Lines(), " / "), "Anna Bright was killed by Gorvak Ashmane in Duskwood. (test)")
+    eq(table.concat(Lines(), " / "), "Anna Bright was killed by Gorvak Ashmane in Duskwood. (test)" .. LINK)
     RevengeTrackerDB.settings.alertFriendKilled = false
     Mock.Deliver(GuildKill("k10", { "Shazra Vex" }), "Anna")
     Mock.Advance(1)
