@@ -1,6 +1,6 @@
 # Revenge changelog
 
-## Unreleased
+## v0.7.0
 
 - Player names show in their class colours: in alerts, tooltips, on the map and in the settings
   list.
