@@ -142,6 +142,10 @@ test("your deaths: recorded with killers, place and sharing, or not recorded and
     Die(KilledByGorvak())
     eq(One("death", "instance"), "not recorded: in an instance (party)")
     Mock.inInstance = false
+    Mock.recap = KilledByGorvak()  -- the first death's again (#54)
+    Mock.Fire("PLAYER_DEAD")
+    Mock.Advance(5)
+    eq(One("death", "last time"), "not recorded: the same death recap as last time, in Duskwood")
     Die({ { sourceGUID = "Creature-0-1-2-3-4", sourceName = "Defias Bandit", sourceFlags = HOSTILE_NPC, timestamp = Mock.now } })
     eq(One("death", "no enemy"), "not recorded: no enemy player among the death recap's 1 hits, in Duskwood")
     Die(nil)

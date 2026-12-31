@@ -11,6 +11,7 @@
 --                               all = true when the whole kill was dismissed } },
 --   nextId   = counter,
 --   lastSeen = server time of the last logout (Share.lua: what catch-up asks for),
+--   lastRecap = server time of the killing hit in the last death recap handled (Deaths.lua),
 --   log      = { "<server time> <kind> <text>", ... },  -- only once the diagnostic log was on (Diagnostics.lua)
 -- }
 local _, ns = ...
@@ -183,6 +184,7 @@ function Store.Init()
     end
     db.nextId = type(db.nextId) == "number" and db.nextId or 1
     if type(db.lastSeen) ~= "number" then db.lastSeen = nil end
+    if type(db.lastRecap) ~= "number" then db.lastRecap = nil end
     -- Default only missing or invalid values; a saved false is intentional.
     for key, default in pairs(Store.DEFAULTS) do
         if db.settings[key] == nil or not ValidSetting(key, db.settings[key]) then
