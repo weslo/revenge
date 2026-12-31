@@ -173,3 +173,244 @@ test("a shared test kill alerts as a test; the alert can be switched off", funct
     Mock.Advance(1)
     eq(#Lines(), 0)
 end)
+
+---------------------------------------------------------------------------
+-- Your own death (#53): one chat line naming every killer, who are quiet as "nearby" until
+-- you're alive again. The game says PLAYER_ALIVE when you release too, as a ghost.
+---------------------------------------------------------------------------
+local HOSTILE_PLAYER = 0x0548
+local DARROK_UNIT = { name = "Darrok", surname = "Vane", guid = "Player-1-0000DARR", class = "MAGE", level = 45, faction = "Horde" }
+
+local function Hit(unit, ago)
+    return { sourceGUID = unit.guid, sourceName = unit.name, sourceFlags = HOSTILE_PLAYER, timestamp = Mock.now - ago, overkill = -1 }
+end
+
+-- The game knows both killers' names, as it does once you've seen them.
+local function KnowThem()
+    for _, unit in ipairs({ GORVAK_UNIT, DARROK_UNIT }) do Target(unit) end
+end
+
+local function DieTo(...)
+    Mock.recap = {}
+    for i, unit in ipairs({ ... }) do Mock.recap[i] = Hit(unit, i - 1) end
+    Mock.dead = true
+    Mock.Fire("PLAYER_DEAD")
+end
+
+local function Resurrect(event)
+    Mock.dead = false
+    Mock.Fire(event or "PLAYER_UNGHOST")
+end
+
+local function MouseOver(unit)
+    Mock.units.mouseover = unit
+    Mock.Fire("UPDATE_MOUSEOVER_UNIT")
+    Mock.units.mouseover = nil
+end
+
+local function ShowPlate(unit, token)
+    Mock.units[token] = unit
+    Mock.plates[token] = CreateFrame("Frame")
+    Mock.Fire("NAME_PLATE_UNIT_ADDED", token)
+end
+
+local function PlainLines() return Plain(table.concat(Lines(), " / ")) end
+
+local YOU_DIED = "You were killed by Gorvak Ashmane (41), Darrok Vane (45) in Duskwood." .. Plain(LINK)
+
+test("a death by two players is one chat line naming both, and they're quiet while you're dead", function()
+    local ns = LoadAddon()
+    KnowThem()
+    DieTo(GORVAK_UNIT, DARROK_UNIT)
+    eq(PlainLines(), YOU_DIED, "one line, with one map link")
+    -- Seen every way there is, as a body, as a ghost, and long past the usual 5 minutes.
+    for _, wait in ipairs({ 1, 1, 60, 301 }) do
+        Mock.Advance(wait)
+        for i, unit in ipairs({ DARROK_UNIT, GORVAK_UNIT }) do
+            MouseOver(unit)
+            Target(unit)
+            ShowPlate(unit, "nameplate" .. i)
+        end
+        Mock.Fire("PLAYER_ALIVE")  -- released: a ghost, not alive
+    end
+    eq(#Lines(), 0, "no alert each")
+    eq(#ns.Popup.frames, 0, "no popup")
+    eq(#Mock.sounds, 0, "no sound")
+
+    eq(count(RevengeTrackerDB.kills), 1, "stored once")
+    local _, kill = next(RevengeTrackerDB.kills)
+    eq(#kill.killers, 2, "with both killers")
+    eq(#Mock.ShowMap(1431), 1, "one skull on the map")
+    for _, unit in ipairs({ GORVAK_UNIT, DARROK_UNIT }) do
+        Mock.units.target = unit
+        local lines = Mock.Hover("target")
+        eq(#lines, 1)
+        ok(lines[1]:find("(1) You", 1, true), "on each killer's tooltip")
+    end
+end)
+
+test("a guildmate gets one alert for a death by two players, naming both", function()
+    LoadAddon()
+    KnowThem()
+    Mock.Advance(1)
+    Mock.sent = {}
+    DieTo(GORVAK_UNIT, DARROK_UNIT)
+    Mock.Advance(5)
+    local sent = Mock.sent
+    eq(#sent, 1, "shared once")
+
+    local ns = LoadAddon(nil, true)
+    Mock.units.player = { name = "Mira", surname = "Thornwood", guid = "Player-1-0000MIRA", faction = "Alliance" }
+    Mock.Fire("PLAYER_LOGIN")
+    Mock.guild["Player-1-AAAA0001"] = true
+    Mock.Deliver(sent[1].text, "Anna", sent[1].channel)
+    Mock.Advance(5)
+    eq(PlainLines(), "Anna Bright was killed by Gorvak Ashmane (41), Darrok Vane (45) in Duskwood." .. Plain(LINK))
+    local popups = ShownPopups(ns)
+    eq(#popups, 1, "one popup")
+    eq(Plain(popups[1].title.text), "Anna Bright was killed by Gorvak Ashmane (41), Darrok Vane (45)")
+    for _, unit in ipairs({ GORVAK_UNIT, DARROK_UNIT }) do
+        Mock.units.target = unit
+        ok(Plain(Mock.Hover("target")[1]):find("(1) Anna", 1, true), "on each killer's tooltip")
+    end
+end)
+
+test("alive again, each killer alerts when they come into view, then not for 5 minutes", function()
+    for _, event in ipairs({ "PLAYER_UNGHOST", "PLAYER_ALIVE" }) do  -- as a ghost, or where you fell
+        LoadAddon()
+        KnowThem()
+        DieTo(GORVAK_UNIT, DARROK_UNIT)
+        Mock.Advance(60)
+        Lines()
+        Resurrect(event)
+        Mock.Advance(1)
+        eq(#Lines(), 0, "nobody in view")
+        MouseOver(DARROK_UNIT)
+        eq(PlainLines(), "Darrok Vane (45) is nearby: (1) You.", event)
+        Target(GORVAK_UNIT)
+        eq(PlainLines(), "Gorvak Ashmane (41) is nearby: (1) You.", event)
+        Mock.Advance(299)
+        MouseOver(DARROK_UNIT)
+        eq(#Lines(), 0, "not again within 5 minutes")
+        Mock.Advance(2)
+        MouseOver(DARROK_UNIT)
+        eq(#Lines(), 1, "again later")
+    end
+end)
+
+test("a killer whose nameplate was already up when you resurrect alerts then, once", function()
+    LoadAddon()
+    KnowThem()
+    DieTo(GORVAK_UNIT)
+    eq(PlainLines(), "You were killed by Gorvak Ashmane (41) in Duskwood." .. Plain(LINK), "a single killer too")
+    ShowPlate(GORVAK_UNIT, "nameplate1")
+    ShowPlate({ name = "Brakka", surname = "Stonefist", guid = "Player-1-0000BRAK" }, "nameplate2")
+    Mock.Advance(30)
+    eq(#Lines(), 0)
+    Resurrect()
+    Mock.Advance(1)
+    eq(PlainLines(), "Gorvak Ashmane (41) is nearby: (1) You.")
+    eq(#Mock.sounds, 1)
+end)
+
+test("while you're dead, a killer from an earlier fight and a Wanted player still alert", function()
+    local ns = LoadAddon()
+    KnowThem()
+    KillOnMe(ns, 3600)
+    ns.List.AddByName("Brakka Stonefist")
+    Mock.chat = {}
+    DieTo(DARROK_UNIT)
+    Lines()
+    Mock.Advance(1)
+    MouseOver(GORVAK_UNIT)
+    eq(PlainLines(), "Gorvak Ashmane (41) is nearby: (1) You.")
+    MouseOver({ name = "Brakka", surname = "Stonefist", guid = "Player-1-0000BRAK" })
+    eq(PlainLines(), "Brakka Stonefist is nearby: Wanted by you.")
+    MouseOver(DARROK_UNIT)
+    eq(#Lines(), 0, "the one who just killed you doesn't")
+end)
+
+test("killed again right after resurrecting, they stay quiet", function()
+    LoadAddon()
+    KnowThem()
+    DieTo(GORVAK_UNIT)
+    Mock.Advance(30)
+    Resurrect()
+    ShowPlate(GORVAK_UNIT, "nameplate1")
+    Mock.Advance(0.5)
+    Mock.now = Mock.now + 1
+    Lines()
+    DieTo(DARROK_UNIT, GORVAK_UNIT)
+    eq(PlainLines(), "You were killed by Darrok Vane (45), Gorvak Ashmane (41) in Duskwood." .. Plain(LINK))
+    Mock.Advance(10)
+    MouseOver(GORVAK_UNIT)
+    MouseOver(DARROK_UNIT)
+    eq(#Lines(), 0)
+end)
+
+test("after a /reload while dead, your killers are still quiet until you're alive", function()
+    local ns = LoadAddon()
+    KnowThem()
+    KillOnMe(ns, 7200)
+    DieTo(DARROK_UNIT)
+    Mock.now = Mock.now + 5
+    ns.Deaths.RecordTestKill(Gorvak())  -- newer, but not a death
+    LoadAddon(RevengeTrackerDB, true)
+    Mock.dead = true
+    Mock.Fire("PLAYER_LOGIN")
+    Mock.Fire("PLAYER_ENTERING_WORLD", false, true)
+    MouseOver(DARROK_UNIT)
+    eq(#Lines(), 0, "the newest death's killer")
+    MouseOver(GORVAK_UNIT)
+    eq(#Lines(), 1, "not an earlier one's")
+    Resurrect()
+    Mock.Advance(1)
+    MouseOver(DARROK_UNIT)
+    eq(#Lines(), 1, "alive again")
+
+    -- Logged in alive, nobody is quiet.
+    LoadAddon(RevengeTrackerDB, true)
+    Mock.Fire("PLAYER_LOGIN")
+    Mock.Fire("PLAYER_ENTERING_WORLD", true, false)
+    MouseOver(DARROK_UNIT)
+    eq(#Lines(), 1)
+end)
+
+test("a death only recorded once you're back up doesn't keep its killers quiet", function()
+    LoadAddon()
+    KnowThem()
+    DieTo()  -- the death recap isn't ready
+    Mock.Advance(0.5)
+    Resurrect("PLAYER_ALIVE")
+    Mock.Advance(1.5)  -- past the look at whether you're alive
+    Mock.recap = { Hit(GORVAK_UNIT, 0) }
+    Mock.Advance(3)
+    eq(PlainLines(), "You were killed by Gorvak Ashmane (41) in Duskwood." .. Plain(LINK))
+    Mock.units.mouseover = GORVAK_UNIT
+    Mock.Fire("UPDATE_MOUSEOVER_UNIT")
+    Mock.Advance(1)
+    eq(PlainLines(), "Gorvak Ashmane (41) is nearby: (1) You.")
+end)
+
+test("your death's line: every killer from another addon's report too, once, and not with chat off", function()
+    local ns = LoadAddon()
+    KnowThem()
+    ns.Merge.SubmitKill({ victim = ns.Identity.Self(), at = Mock.now, precision = "received", zone = "Duskwood",
+                          killers = { { name = "Shazra Vex", key = "shazra vex", level = 39 } , Gorvak() },
+                          sources = { revengebook = true } })
+    DieTo(GORVAK_UNIT, DARROK_UNIT)
+    eq(PlainLines(), "You were killed by Shazra Vex (39), Gorvak Ashmane (41), Darrok Vane (45) in Duskwood." .. Plain(LINK))
+    Mock.Fire("PLAYER_DEAD")
+    eq(#Lines(), 0, "the same death recap read again")
+    Mock.Advance(60)
+    RevengeTrackerDB.settings.alertChat = false
+    DieTo(DARROK_UNIT)
+    eq(count(RevengeTrackerDB.kills), 2)
+    eq(#Lines(), 0, "chat is off")
+    eq(#ns.Popup.frames, 0, "and still no popup")
+    Mock.Advance(60)
+    RevengeTrackerDB.settings.alertChat = true
+    Mock.zone, Mock.position = nil, nil
+    DieTo(DARROK_UNIT)
+    eq(PlainLines(), "You were killed by Darrok Vane (45).", "no zone or position known")
+end)

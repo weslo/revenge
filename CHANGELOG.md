@@ -8,6 +8,13 @@
 - One death no longer counts as two when you move to another map soon after dying. Before, it could be
   stored a second time where you ended up, so tooltips showed too many kills and your guild and
   friends were sent it twice. Second copies already stored aren't removed.
+- When enemy players kill you, chat says so in one line that names them all, with a **[Show on map]**
+  link: "You were killed by Gorvak Ashmane (45), Darrok Vane (45) in Riverglades." There's no popup or
+  sound for it, and "Show alerts in chat" switches it off with the other chat lines.
+- Dying to two players no longer sets off an "is nearby" alert for each of them, which read as two
+  separate kills. The players who just killed you don't alert until you're alive again. Then each one
+  does when they come into view, or at once if their nameplate is already up, still at most once every
+  5 minutes per player.
 
 ## v0.7.0
 

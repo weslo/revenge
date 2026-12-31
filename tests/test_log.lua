@@ -151,7 +151,9 @@ test("your deaths: recorded with killers, place and sharing, or not recorded and
     Die(nil)
     Mock.Advance(5)
     eq(One("death", "no death recap"), "not recorded: no death recap in Duskwood")
-    eq(#Mock.chat, 0, "nothing in chat")
+    eq(One("alert", "your death"), "your death: by Gorvak Ashmane (41) in Duskwood (chat with a map link)")
+    eq(#Mock.chat, 1, "nothing of the log in chat, only the line for your death")
+    ok(Mock.chat[1]:find("You were killed by", 1, true))
 end)
 
 -- #50: a wrong kill couldn't be traced, because the log didn't say when the hits landed.
