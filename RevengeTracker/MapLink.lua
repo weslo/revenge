@@ -1,5 +1,5 @@
--- MapLink (#36): a [Show on map] link after the friend-or-guildmate-killed chat line, to
--- where they died.
+-- MapLink (#36): a [Show on map] link after a death's chat line, a friend's, a guildmate's or
+-- your own (#53), to where it happened.
 --
 -- It's the game's own map pin link (|Hworldmap:map:x:y|h), so a click runs the game's
 -- code, not Revenge's: that puts your map waypoint on the spot and opens the world map on

@@ -174,6 +174,7 @@ local function TryRecord(serial, attempt, diedAt, where, outOfCombatFor)
     ns.Log("death", "recorded: at level %s, killed by %s in %s (map %s, %s), %s; %d messages queued to share",
         tostring(me.level or "?"), ns.Diagnostics.Names(killers), where.zone, where.mapID, where.x and "with position" or "no position",
         new and "new" or grew and "added to one already known" or "merged with one already known", sent)
+    ns.Try(ns.Alerts and ns.Alerts.OwnDeath, kill, new or grew)
 end
 
 local function OnPlayerDead()

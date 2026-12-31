@@ -17,6 +17,7 @@ local marks = {}    -- unit token -> skull frame
 local free = {}     -- skull frames not in use
 local units = {}    -- unit tokens that have a nameplate now
 Nameplates.marks = marks
+Nameplates.units = units    -- for Alerts.lua: who's in view when you resurrect
 
 local function Release(unit)
     local mark = marks[unit]

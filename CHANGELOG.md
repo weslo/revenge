@@ -5,6 +5,13 @@
 - Falling to your death, or dying to a monster, long after a fight no longer counts as a kill by
   the enemy players from that fight. Their hits stop counting once you leave combat. For as long as
   you stay in combat, everyone who hit you still counts, so being chased off a cliff does too.
+- When enemy players kill you, chat says so in one line that names them all, with a **[Show on map]**
+  link: "You were killed by Gorvak Ashmane (45), Darrok Vane (45) in Riverglades." There's no popup or
+  sound for it, and "Show alerts in chat" switches it off with the other chat lines.
+- Dying to two players no longer sets off an "is nearby" alert for each of them, which read as two
+  separate kills. The players who just killed you don't alert until you're alive again. Then each one
+  does when they come into view, or at once if their nameplate is already up, still at most once every
+  5 minutes per player.
 
 ## v0.7.0
 

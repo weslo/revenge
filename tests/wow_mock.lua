@@ -259,6 +259,7 @@ MenuUtil = {
 local function U(unit) return Mock.units[unit] end
 
 function UnitIsPlayer(unit) return U(unit) ~= nil end
+function UnitIsDeadOrGhost(unit) return unit == "player" and Mock.dead end
 function UnitGUID(unit) local u = U(unit) return u and u.guid end
 function UnitFullName(unit)
     local u = U(unit)
@@ -640,7 +641,7 @@ function Mock.Reset()
     Mock.zone = "Duskwood"
     Mock.mapID = 1431
     Mock.position = { 0.42, 0.61 }
-    Mock.recap = nil
+    Mock.recap, Mock.dead = nil, false
     Mock.keys = { shift = false, ctrl = false, alt = false }
     Mock.tooltipCalls = {}
     Mock.settings = {}
