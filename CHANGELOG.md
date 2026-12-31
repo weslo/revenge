@@ -1,5 +1,11 @@
 # Revenge changelog
 
+## Unreleased
+
+- Falling to your death, or dying to a monster, long after a fight no longer counts as a kill by
+  the enemy players from that fight. Their hits stop counting once you leave combat. For as long as
+  you stay in combat, everyone who hit you still counts, so being chased off a cliff does too.
+
 ## v0.7.0
 
 - Player names show in their class colours: in alerts, tooltips, on the map and in the settings

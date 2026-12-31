@@ -2,7 +2,8 @@
 -- diagnostic log" is on (/revenge log on), Revenge saves one short, timed line for each
 -- event worth checking later:
 --   - session:  login, the version, the client and every switch; logout
---   - death:    your death recorded, or not recorded and why
+--   - death:    your death's recap (when you left combat, each hit's age), and the death
+--               recorded, or not recorded and why
 --   - out:      what you shared, hellos and catch-up answers, messages the game refused
 --   - in:       what arrived, by which route and from whom, and what was turned away, and why
 --   - friends:  a friend found running Revenge
