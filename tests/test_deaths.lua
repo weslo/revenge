@@ -166,6 +166,152 @@ test("a real death soon after /revenge test on the same player is a death of its
     eq(count(RevengeTrackerDB.kills), 1, "test clear leaves the real death")
 end)
 
+-- #50: the recap can still list a fight that's long over. A hit from before you last left
+-- combat isn't part of this death.
+local function LeaveCombat()
+    Mock.Fire("PLAYER_REGEN_ENABLED")
+end
+
+local function Fall()
+    return { event = "ENVIRONMENTAL_DAMAGE", environmentalType = "FALLING", timestamp = Mock.now, overkill = 10 }
+end
+
+local function GorvakHit(ago) return Hit("Player-1-0000GORV", "Gorvak", HOSTILE_PLAYER, Mock.now - ago) end
+local function SkeironHit(ago) return Hit("Player-1-0000SKEI", "Skeiron", HOSTILE_PLAYER, Mock.now - ago) end
+
+-- The killers of the only death stored, sorted: "Gorvak, Skeiron"; "nobody" without one.
+local function KilledBy()
+    ok(count(RevengeTrackerDB.kills) <= 1, "one death at most")
+    local _, kill = next(RevengeTrackerDB.kills)
+    if not kill then return "nobody" end
+    local names = {}
+    for i, killer in ipairs(kill.killers) do names[i] = killer.name end
+    table.sort(names)
+    return table.concat(names, ", ")
+end
+
+test("a fall long after a fight isn't the enemy player's kill", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(1800)
+    Mock.recap = { Fall(), GorvakHit(1804) }
+    Die()
+    Mock.Advance(5)
+    eq(KilledBy(), "nobody")
+    Mock.Advance(60)
+    for _, message in ipairs(Mock.sent) do ok(message.text:sub(1, 1) == "H", "only hellos are sent: " .. message.text) end
+end)
+
+test("a fall long after a fight isn't the enemy player's kill when the recap is late", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(1800)
+    Die()
+    Mock.Advance(1)
+    Mock.recap = { Fall(), GorvakHit(1805) }
+    Mock.Advance(5)
+    eq(KilledBy(), "nobody")
+end)
+
+test("an NPC's kill long after a fight isn't the enemy player's", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(1800)
+    Mock.recap = { Hit("Creature-0-1-2-3-4", "Defias Bandit", HOSTILE_NPC, Mock.now), GorvakHit(1804) }
+    Die()
+    eq(KilledBy(), "nobody")
+end)
+
+test("a later killer doesn't bring in the players of a fight before it", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(600)
+    Mock.recap = { SkeironHit(0), GorvakHit(604) }
+    Die()
+    eq(KilledBy(), "Skeiron")
+end)
+
+test("a player from the earlier fight who hits you again is a killer", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(600)
+    Mock.recap = { GorvakHit(604), GorvakHit(1), Fall() }
+    Die()
+    eq(KilledBy(), "Gorvak", "whichever order the recap lists the hits in")
+end)
+
+test("falling to your death in a fight is the enemy player's kill", function()
+    LoadAddon()
+    LeaveCombat()  -- from the fight before this one
+    Mock.Advance(600)
+    Mock.recap = { Fall(), GorvakHit(3) }
+    Die()
+    eq(KilledBy(), "Gorvak")
+end)
+
+test("while you stay in combat, a hit counts however old it is", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(1800)
+    Mock.recap = { Hit("Creature-0-1-2-3-4", "Defias Bandit", HOSTILE_NPC, Mock.now), GorvakHit(600) }
+    Die()
+    eq(KilledBy(), "Gorvak")
+end)
+
+-- Dying ends combat too. Which of the two the game says first isn't known, so both work.
+test("combat ending as you die keeps every killer, whichever event comes first", function()
+    for _, exitFirst in ipairs({ true, false }) do
+        LoadAddon()
+        Mock.recap = { GorvakHit(0), SkeironHit(6) }
+        if exitFirst then LeaveCombat() end
+        Die()
+        if not exitFirst then LeaveCombat() end
+        Mock.Advance(10)
+        eq(KilledBy(), "Gorvak, Skeiron", exitFirst and "combat ends first" or "death comes first")
+    end
+end)
+
+test("combat ending as you die keeps every killer when the recap is late", function()
+    LoadAddon()
+    LeaveCombat()
+    Die()
+    Mock.Advance(2)
+    Mock.recap = { GorvakHit(2), SkeironHit(8) }
+    Mock.Advance(3)
+    eq(KilledBy(), "Gorvak, Skeiron")
+end)
+
+test("vanishing just before a bleed kills you keeps every killer", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(3)
+    Mock.recap = { GorvakHit(0), SkeironHit(5) }
+    Die()
+    eq(KilledBy(), "Gorvak, Skeiron")
+end)
+
+test("a combat exit too close to the death leaves the one before it in force", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(600)
+    LeaveCombat()  -- as you die
+    Mock.recap = { SkeironHit(0), GorvakHit(604) }
+    Die()
+    eq(KilledBy(), "Skeiron")
+end)
+
+test("after leaving combat, hits with unusable times still count", function()
+    for _, stamp in ipairs({ 12.5, Mock.SECRET }) do
+        LoadAddon()
+        LeaveCombat()
+        Mock.Advance(1800)
+        Mock.recap = { Hit("Player-1-0000GORV", "Gorvak", HOSTILE_PLAYER, stamp),
+                       Hit("Player-1-0000SKEI", "Skeiron", HOSTILE_PLAYER, stamp == 12.5 and 9000 or Mock.now) }
+        Die()
+        eq(KilledBy(), "Gorvak, Skeiron")
+    end
+end)
+
 test("/revenge test without a player target says so", function()
     local ns = LoadAddon()
     SlashCmdList.REVENGETRACKER("test")

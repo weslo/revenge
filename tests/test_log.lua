@@ -150,6 +150,26 @@ test("your deaths: recorded with killers, place and sharing, or not recorded and
     eq(#Mock.chat, 0, "nothing in chat")
 end)
 
+-- #50: a wrong kill couldn't be traced, because the log didn't say when the hits landed.
+test("each death's recap: when you left combat, and every hit's age and dealer", function()
+    LogOn()
+    Die(KilledByGorvak())
+    eq(One("death", "recap: "), "recap: left combat at no known time; hits: Gorvak (enemy player) 0s")
+    Mock.Fire("PLAYER_REGEN_ENABLED")
+    Mock.Advance(1800)
+    local old = Mock.now - 1804
+    Die({
+        { event = "ENVIRONMENTAL_DAMAGE", environmentalType = "FALLING", timestamp = Mock.now, overkill = 10 },
+        { sourceGUID = "Creature-0-1-2-3-4", sourceName = "Defias Bandit", sourceFlags = HOSTILE_NPC, timestamp = Mock.now - 30 },
+        { sourceGUID = "Player-1-0000GORV", sourceName = "Gorvak", sourceFlags = HOSTILE_PLAYER, timestamp = old },
+        { sourceGUID = Mock.SECRET, sourceName = Mock.SECRET, sourceFlags = Mock.SECRET, timestamp = Mock.SECRET },
+    })
+    eq(One("death", "FALLING"),
+       "recap: left combat 1800s before; hits: FALLING 0s, Defias Bandit 30s, Gorvak (enemy player) 1804s, ? ?")
+    eq(One("death", "before you left"),
+       "not recorded: enemy players' hits were all from before you left combat, in Duskwood")
+end)
+
 test("sharing: what goes out, what comes in by which route, and what's dropped and why", function()
     -- Mira's client records her death and says hello; Anna's receives both.
     local mira = LogOn(MIRA)

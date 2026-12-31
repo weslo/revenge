@@ -3,7 +3,8 @@
 -- Forever has no combat log for addons. C_DeathRecap lists the last death's hits:
 -- sourceGUID, sourceName (first name only), sourceFlags, overkill and timestamp
 -- (server time). It may not be ready on the PLAYER_DEAD frame, so it's read again
--- after short delays. Every hostile player in it counts as a killer.
+-- after short delays. Every hostile player in it counts as a killer, unless you left
+-- combat after their last hit: the recap can still list hits from a fight long over (#50).
 local _, ns = ...
 
 local Deaths = ns.RegisterModule("Deaths", {})
@@ -14,8 +15,17 @@ local TYPE_PLAYER = 0x00000400
 local REACTION_HOSTILE = 0x00000040
 local RETRY_DELAYS = { 0.3, 1, 2.5 }
 local RECAP_MAX_AGE = 90  -- seconds between the newest recap hit and the death
+local EXIT_SETTLES = 5    -- seconds before leaving combat counts as the end of a fight
 
 local deathSerial = 0
+local leftCombatAt        -- GetTime() when you last left combat, once settled
+
+-- Dying ends combat too, maybe just before PLAYER_DEAD, and so does vanishing with a bleed
+-- on you. So leaving combat counts only once you've lived EXIT_SETTLES seconds past it.
+local function OnLeftCombat()
+    local at = GetTime()
+    ns.After(EXIT_SETTLES, function() leftCombatAt = at end)
+end
 
 local function IsOpenWorld()
     local inInstance = Try(IsInInstance)
@@ -46,18 +56,43 @@ local function WherePlayerIs()
 end
 Deaths.WherePlayerIs = WherePlayerIs  -- for /revenge demo (Demo.lua)
 
--- Hostile players in the recap, as identities; and the newest hit's time.
-local function KillersFromRecap(events)
-    local killers, seen, newest = {}, {}, nil
+local function HitTime(entry)
+    return AccessibleNumber(Accessible(entry.timestamp))
+end
+
+-- The newest hit's time: the one that killed you. Timestamps are expected to be server
+-- time; anything else is ignored rather than trusted, so an unexpected unit can't discard
+-- real deaths.
+local function NewestHit(events)
+    local newest
+    for _, entry in ipairs(events) do
+        local at = HitTime(entry)
+        if at and (not newest or at > newest) then newest = at end
+    end
+    return newest and newest >= 1e9 and newest or nil
+end
+
+-- The GUID of the hostile player who dealt a hit, or nil for anything else.
+local function HostilePlayer(entry)
+    local flags = AccessibleNumber(Accessible(entry.sourceFlags))
+    local guid = AccessibleString(entry.sourceGUID)
+    if flags and guid and guid:match("^Player%-")
+        and bit.band(flags, TYPE_PLAYER) ~= 0 and bit.band(flags, REACTION_HOSTILE) ~= 0 then
+        return guid
+    end
+end
+
+-- Hostile players in the recap, as identities; and how many of their hits were left out as
+-- older than outOfCombatFor, the seconds from last leaving combat to the death (nil: not
+-- known). A hit with no usable time counts.
+local function KillersFromRecap(events, newest, outOfCombatFor)
+    local killers, seen, leftOut = {}, {}, 0
     local myFaction = Identity.Self() and Identity.Self().faction
     for _, entry in ipairs(events) do
-        local flags = AccessibleNumber(Accessible(entry.sourceFlags))
-        local guid = AccessibleString(entry.sourceGUID)
-        local stamp = AccessibleNumber(Accessible(entry.timestamp))
-        if stamp and (not newest or stamp > newest) then newest = stamp end
-        if flags and guid and guid:match("^Player%-")
-            and bit.band(flags, TYPE_PLAYER) ~= 0 and bit.band(flags, REACTION_HOSTILE) ~= 0
-            and not seen[guid] then
+        local guid, at = HostilePlayer(entry), HitTime(entry)
+        if guid and newest and at and outOfCombatFor and newest - at > outOfCombatFor then
+            leftOut = leftOut + 1
+        elseif guid and not seen[guid] then
             seen[guid] = true
             local killer = Identity.Resolve(Identity.Make(AccessibleString(entry.sourceName), guid))
             -- Their level at the kill (#45): the game's now, ahead of the name cache's, which
@@ -73,31 +108,50 @@ local function KillersFromRecap(events)
             end
         end
     end
-    return killers, newest
+    return killers, leftOut
 end
 
 local function NotRecorded(why, ...)
     ns.Log("death", "not recorded: " .. why, ...)
 end
 
-local function TryRecord(serial, attempt, diedAt, where)
+-- For the diagnostic log: how long before the death you left combat, then each hit with
+-- its age, such as "FALLING 0s, Gorvak (enemy player) 1801s".
+local function LogRecap(events, newest, outOfCombatFor)
+    if not ns.Diagnostics.On() then return end
+    local hits = {}
+    for i, entry in ipairs(events) do
+        local at = HitTime(entry)
+        hits[i] = ("%s%s %s"):format(
+            AccessibleString(entry.environmentalType) or AccessibleString(entry.sourceName) or "?",
+            HostilePlayer(entry) and " (enemy player)" or "",
+            newest and at and ("%ds"):format(math.floor(newest - at + 0.5)) or "?")
+    end
+    ns.Log("death", "recap: left combat %s; hits: %s",
+        outOfCombatFor and ("%ds before"):format(math.floor(outOfCombatFor + 0.5)) or "at no known time",
+        table.concat(hits, ", "))
+end
+
+local function TryRecord(serial, attempt, diedAt, where, outOfCombatFor)
     if serial ~= deathSerial then return end
     local events = C_DeathRecap and Try(C_DeathRecap.HasRecapEvents) and Try(C_DeathRecap.GetRecapEvents)
     if type(events) ~= "table" or #events == 0 then
         local delay = RETRY_DELAYS[attempt + 1]
         if delay then
-            ns.After(delay, function() TryRecord(serial, attempt + 1, diedAt, where) end)
+            ns.After(delay, function() TryRecord(serial, attempt + 1, diedAt, where, outOfCombatFor) end)
         else
             NotRecorded("no death recap in %s", where.zone)
         end
         return
     end
     deathSerial = deathSerial + 1  -- handled: ignore later retries for this death
-    local killers, newest = KillersFromRecap(events)
+    local newest = NewestHit(events)
+    Try(LogRecap, events, newest, outOfCombatFor)
+    local killers, leftOut = KillersFromRecap(events, newest, outOfCombatFor)
+    if #killers == 0 and leftOut > 0 then
+        return NotRecorded("enemy players' hits were all from before you left combat, in %s", where.zone)
+    end
     if #killers == 0 then return NotRecorded("no enemy player among the death recap's %d hits, in %s", #events, where.zone) end
-    -- Timestamps are expected to be server time; anything else is ignored rather
-    -- than trusted, so an unexpected unit can't discard real deaths.
-    if newest and newest < 1e9 then newest = nil end
     if newest and math.abs(diedAt - newest) > RECAP_MAX_AGE then  -- an old recap
         return NotRecorded("the death recap was %d seconds old", math.floor(math.abs(diedAt - newest)))
     end
@@ -129,7 +183,8 @@ local function OnPlayerDead()
     end
     deathSerial = deathSerial + 1
     local mapID, x, y, zone = WherePlayerIs()
-    TryRecord(deathSerial, 0, ns.Now(), { mapID = mapID, x = x, y = y, zone = zone })
+    TryRecord(deathSerial, 0, ns.Now(), { mapID = mapID, x = x, y = y, zone = zone },
+        leftCombatAt and GetTime() - leftCombatAt)
 end
 
 -- /revenge test: a kill on you by `killer`, marked as a test. With share, it's also
@@ -154,4 +209,5 @@ end
 
 function Deaths:OnLogin()
     ns.On("PLAYER_DEAD", OnPlayerDead)
+    ns.On("PLAYER_REGEN_ENABLED", OnLeftCombat)
 end

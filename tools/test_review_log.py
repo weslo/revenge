@@ -21,6 +21,7 @@ LOG = [
     f"{T} session Revenge 0.5.0, client 1.60.1 (70938); Anna Bright, level 40, Alliance; in a guild: yes; stored: 2 deaths (1 from Revenge), 0 Wanted marks",
     f"{T} session switches: sharing guild on, friends on, Battle.net on; alerts nearby on, killed on, popup on, chat on, sound on; skulls on, map pins on; expiry 7 days",
     f"{T + 5} others the module is loaded",
+    f"{T + 60} death recap: left combat 1800s before; hits: Gorvak (enemy player) 0s, Defias Bandit 4s",
     f"{T + 60} death recorded: at level 40, killed by Gorvak Ashmane (41) in Duskwood (map 1431, with position), new; 1 messages queued to share",
     f"{T + 60} out your death: 1 messages queued to guild",
     f"{T + 90} in Mira Thornwood's death by guild (live): at level 32, killed by Gorvak Ashmane (41) in Duskwood, new",
@@ -102,6 +103,7 @@ class EvidenceTests(unittest.TestCase):
         found = {(c, w): n for c, w, n, _ in review_log.evidence(review_log.log_lines(db))}
         self.assertEqual(found[("V-003", "your open-world deaths recorded")], 1)
         self.assertEqual(found[("V-003", "deaths not recorded, and why")], 1)
+        self.assertEqual(found[("-", "death recaps, with each hit's age (#50)")], 1)
         self.assertEqual(found[("V-006", "your own data sent to the guild")], 1)
         self.assertEqual(found[("V-006", "guildmates' Revenge data received")], 1)
         self.assertEqual(found[("V-006", "catch-up: hellos and answers")], 1)
@@ -137,7 +139,7 @@ class ReviewTests(unittest.TestCase):
         text = review_log.review(self.path)
         self.assertIn("death    recorded: at level 40, killed by Gorvak Ashmane (41)", text)
         self.assertEqual(text.count("-" * 72), 2, "a rule before each session")
-        self.assertIn("log: 18 lines", text)
+        self.assertIn("log: 19 lines", text)
         self.assertIn("  V-008  friend or guildmate killed alerts: 1", text)
         self.assertIn("alert killed: Mira Thornwood (32) by Gorvak Ashmane (41)", text, "the newest example")
         self.assertIn("deaths stored: 2 (1 from Revenge itself)", text)

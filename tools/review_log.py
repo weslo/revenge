@@ -177,6 +177,7 @@ def _has(*parts):
 CHECKS = [
     ("V-003", "your open-world deaths recorded", "death", lambda t: t.startswith("recorded")),
     ("V-003", "deaths not recorded, and why", "death", lambda t: t.startswith("not recorded")),
+    ("-", "death recaps, with each hit's age (#50)", "death", lambda t: t.startswith("recap")),
     ("V-004", "tooltips showing Revenge's lines", "tooltip", lambda t: True),
     ("V-006", "your own data sent to the guild", "out", lambda t: "queued to" in t and "guild" in t),
     ("V-006", "guildmates' Revenge data received", "in", lambda t: " by guild" in t and ("death" in t or "Wanted" in t)
