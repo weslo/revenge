@@ -312,6 +312,103 @@ test("after leaving combat, hits with unusable times still count", function()
     end
 end)
 
+-- #54: the game can send PLAYER_DEAD again for the same death, after you've changed maps.
+local function MoveToDurotar()
+    Mock.mapID, Mock.zone = 1411, "Durotar"
+end
+
+local function DeathsSent()
+    local n = 0
+    for _, message in ipairs(Mock.sent) do
+        if message.text:sub(1, 1) ~= "H" then n = n + 1 end
+    end
+    return n
+end
+
+test("the same death recap read again on another map is one death, where you died, shared once", function()
+    LoadAddon()
+    Mock.recap = { GorvakHit(1) }
+    Die()
+    Mock.Advance(36)
+    eq(DeathsSent(), 1, "shared")
+    MoveToDurotar()
+    Die()
+    Mock.Advance(60)
+    eq(count(RevengeTrackerDB.kills), 1)
+    local _, kill = next(RevengeTrackerDB.kills)
+    eq(kill.mapID, 1431)
+    eq(kill.zone, "Duskwood")
+    eq(kill.x, 0.42)
+    eq(DeathsSent(), 1, "not shared again")
+end)
+
+test("the same death recap read again after a /reload is one death", function()
+    LoadAddon()
+    Mock.recap = { GorvakHit(1) }
+    Die()
+    local recap, now, saved = Mock.recap, Mock.now, RevengeTrackerDB
+    LoadAddon(saved)
+    Mock.recap, Mock.now = recap, now + 36
+    MoveToDurotar()
+    Die()
+    Mock.Advance(60)
+    eq(count(RevengeTrackerDB.kills), 1)
+    eq(DeathsSent(), 0, "not shared again")
+end)
+
+-- Dying ends combat, so by the second read you left combat when you died, and hits from
+-- the fight before would count again.
+test("the same death recap read again brings in nobody the first read left out", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(17)
+    Mock.recap = { SkeironHit(0), GorvakHit(25) }
+    LeaveCombat()  -- as you die
+    Die()
+    Mock.Advance(36)
+    eq(KilledBy(), "Skeiron")
+    for _, move in ipairs({ function() end, MoveToDurotar }) do
+        move()
+        Die()
+        Mock.Advance(10)
+        eq(KilledBy(), "Skeiron", "in " .. Mock.zone)
+    end
+    eq(DeathsSent(), 1, "shared once")
+end)
+
+test("a death that wasn't an enemy player's stays that way when its recap is read again", function()
+    LoadAddon()
+    LeaveCombat()
+    Mock.Advance(20)
+    Mock.recap = { Fall(), GorvakHit(25) }
+    Die()
+    eq(KilledBy(), "nobody")
+    Mock.Advance(36)
+    MoveToDurotar()
+    Die()
+    Mock.Advance(10)
+    eq(KilledBy(), "nobody")
+end)
+
+test("a second death whose recap is late, still showing the first, is recorded where it happened", function()
+    LoadAddon()
+    Mock.recap = { GorvakHit(1) }
+    Die()
+    Mock.Advance(48)
+    MoveToDurotar()
+    local late = { GorvakHit(1) }
+    Die()
+    eq(count(RevengeTrackerDB.kills), 1, "the recap is still the first death's")
+    Mock.recap = late
+    Mock.Advance(5)
+    eq(count(RevengeTrackerDB.kills), 2)
+    local maps = {}
+    for _, kill in pairs(RevengeTrackerDB.kills) do maps[#maps + 1] = kill.mapID end
+    table.sort(maps)
+    eq(maps[1], 1411, "the second")
+    eq(maps[2], 1431, "the first")
+end)
+
 test("/revenge test without a player target says so", function()
     local ns = LoadAddon()
     SlashCmdList.REVENGETRACKER("test")
