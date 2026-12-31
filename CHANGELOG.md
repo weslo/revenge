@@ -5,6 +5,9 @@
 - Falling to your death, or dying to a monster, long after a fight no longer counts as a kill by
   the enemy players from that fight. Their hits stop counting once you leave combat. For as long as
   you stay in combat, everyone who hit you still counts, so being chased off a cliff does too.
+- One death no longer counts as two when you move to another map soon after dying. Before, it could be
+  stored a second time where you ended up, so tooltips showed too many kills and your guild and
+  friends were sent it twice. Second copies already stored aren't removed.
 
 ## v0.7.0
 

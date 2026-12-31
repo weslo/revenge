@@ -5,6 +5,9 @@
 -- (server time). It may not be ready on the PLAYER_DEAD frame, so it's read again
 -- after short delays. Every hostile player in it counts as a killer, unless you left
 -- combat after their last hit: the recap can still list hits from a fight long over (#50).
+--
+-- The game can send PLAYER_DEAD again for the same death, by when you may be on another
+-- map (#54). The recap is still that death's then, so each recap is handled only once.
 local _, ns = ...
 
 local Deaths = ns.RegisterModule("Deaths", {})
@@ -135,17 +138,23 @@ end
 local function TryRecord(serial, attempt, diedAt, where, outOfCombatFor)
     if serial ~= deathSerial then return end
     local events = C_DeathRecap and Try(C_DeathRecap.HasRecapEvents) and Try(C_DeathRecap.GetRecapEvents)
-    if type(events) ~= "table" or #events == 0 then
+    local missing = type(events) ~= "table" or #events == 0
+    local newest = not missing and NewestHit(events) or nil
+    -- The killing hit's second tells one death's recap from another's.
+    local recapAt = newest and math.floor(newest)
+    local handled = recapAt ~= nil and recapAt == ns.db.lastRecap
+    if missing or handled then
+        -- A recap already handled is waited on too: this may be a new death, its recap late.
         local delay = RETRY_DELAYS[attempt + 1]
         if delay then
             ns.After(delay, function() TryRecord(serial, attempt + 1, diedAt, where, outOfCombatFor) end)
         else
-            NotRecorded("no death recap in %s", where.zone)
+            NotRecorded(handled and "the same death recap as last time, in %s" or "no death recap in %s", where.zone)
         end
         return
     end
     deathSerial = deathSerial + 1  -- handled: ignore later retries for this death
-    local newest = NewestHit(events)
+    ns.db.lastRecap = recapAt or ns.db.lastRecap
     Try(LogRecap, events, newest, outOfCombatFor)
     local killers, leftOut = KillersFromRecap(events, newest, outOfCombatFor)
     if #killers == 0 and leftOut > 0 then
@@ -160,7 +169,7 @@ local function TryRecord(serial, attempt, diedAt, where, outOfCombatFor)
     local kill, new, grew = ns.Merge.SubmitKill({
         victim = me,
         killers = killers,
-        at = newest and math.floor(newest) or diedAt,
+        at = recapAt or diedAt,
         precision = "exact",
         mapID = where.mapID, x = where.x, y = where.y, zone = where.zone,
         sources = { self = true },
