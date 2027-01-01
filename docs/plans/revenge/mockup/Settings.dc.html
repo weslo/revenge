@@ -11,123 +11,162 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0}
+body{margin:0;font-variant-numeric:lining-nums}
 a{color:#8fb8ff}a:hover{color:#b8d2ff}
 </style>
 </helmet>
-<div style="width: 960px; height: 940px; box-sizing: border-box; padding: 40px 48px; background: #15181c; font-family: Inter, system-ui, sans-serif; color: #e6e9ed; display: flex; flex-direction: column; gap: 18px">
+<div style="width: 960px; height: 1710px; box-sizing: border-box; padding: 40px 48px; background: #15181c; font-family: Inter, system-ui, sans-serif; color: #e6e9ed; display: flex; flex-direction: column; gap: 24px">
   <div style="display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-size: 22px; font-weight: 600; color: #f2f4f6">Plain settings: Options › AddOns › Revenge</h1>
-    <p style="margin: 0; font-size: 14px; color: #a3acb6">Built from the game&#39;s own settings controls. <code style="color: #d6dbe1">/revenge</code> opens it. Try the controls: they work.</p>
+    <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #a3acb6">Built from the game&#39;s own settings controls, in one scrolling column. <code style="color: #d6dbe1">/revenge</code> opens it. Try the controls: they work.</p>
   </div>
-  <div style="flex-grow: 1; box-sizing: border-box; background: #0d1014; border: 2px solid #3d434d; border-radius: 6px; padding: 22px 28px; font-family: &#39;Alegreya Sans&#39;, sans-serif; font-size: 16px; display: flex; flex-direction: column; gap: 18px">
-    <div style="display: flex; align-items: baseline; justify-content: space-between">
-      <h2 style="margin: 0; font-size: 24px; font-weight: 700; color: #f2c94c">Revenge</h2>
-      <button type="button" onClick="{{ resetAll }}" style="min-height: 36px; padding: 0 16px; background: #2a2f37; border: 1px solid #4b525d; border-radius: 4px; color: #e6e9ed; font: inherit; font-size: 15px; cursor: pointer">Defaults</button>
+  <div style="box-sizing: border-box; background: #0d1014; border: 2px solid #3d434d; border-radius: 6px; padding: 0 24px 20px; font-family: 'Alegreya Sans', sans-serif; font-size: 14px; font-weight: 500; text-shadow: 1px 1px 0 #000000">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; height: 50px; box-sizing: border-box; padding: 0 0 8px 7px; border-bottom: 1px solid #3d434d">
+      <div style="font-size: 23px; line-height: 26px; color: #ffffff">Revenge</div>
+      <button type="button" onClick="{{ resetAll }}" style="width: 96px; height: 22px; padding: 0; background: #6e0f0c; border: 1px solid #2b0a08; border-radius: 3px; color: #ffd100; font: inherit; font-size: 14px; line-height: 20px; text-shadow: 1px 1px 0 #000000; cursor: pointer">Defaults</button>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 40px">
-      <div style="display: flex; flex-direction: column; gap: 10px">
-        <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #e8c25a">Kills</h3>
-        <label for="days" style="display: flex; justify-content: space-between; color: #e6e9ed"><span>Show kills for</span><span style="color: #f2c94c">{{daysLabel}}</span></label>
-        <input id="days" type="range" min="1" max="30" step="1" value="{{days}}" onChange="{{ setDays }}" style="width: 100%; accent-color: #e8c25a">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
-          <label for="modifier">Tooltip details while holding</label>
-          <select id="modifier" value="{{modifier}}" onChange="{{ setModifier }}" style="min-height: 32px; padding: 0 8px; background: #15191f; border: 1px solid #4b525d; border-radius: 4px; color: #e6e9ed; font: inherit">
-            <option value="Shift">Shift</option>
-            <option value="Ctrl">Ctrl</option>
-            <option value="Alt">Alt</option>
-            <option value="Off">Off (never)</option>
-          </select>
+    <div style="display: flex; flex-direction: column; gap: 9px; padding-top: 10px">
+      <h2 style="box-sizing: border-box; height: 45px; margin: 0; padding: 16px 0 0 7px; font-size: 19px; line-height: 20px; font-weight: 500; color: #ffffff">Kills</h2>
+      <div style="display: flex; align-items: center; height: 26px; color: #ffd100"><label for="days" style="width: 363px; padding-left: 37px; box-sizing: border-box">Show kills for</label><input id="days" type="range" min="1" max="30" step="1" value="{{expiryDays}}" onChange="{{ setDays }}" style="width: 212px; margin: 0 25px 0 0; accent-color: #e8c25a"><span>{{daysLabel}}</span></div>
+      <div style="display: flex; align-items: center; height: 26px; color: #ffd100"><label for="modifier" style="width: 363px; padding-left: 37px; box-sizing: border-box">Tooltip details while holding</label>
+        <select id="modifier" value="{{detailsModifier}}" onChange="{{ setModifier }}" style="width: 212px; height: 26px; padding: 0 8px; background: #15191f; border: 1px solid #4b525d; border-radius: 4px; color: #ffffff; font: inherit">
+          <option value="SHIFT">Shift</option>
+          <option value="CTRL">Ctrl</option>
+          <option value="ALT">Alt</option>
+          <option value="OFF">Off (never)</option>
+        </select>
+      </div>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Skull beside recent killers&#39; nameplates</span><input type="checkbox" checked="{{nameplates}}" onChange="{{ toggle.nameplates }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Show kills on the world map</span><input type="checkbox" checked="{{mapPins}}" onChange="{{ toggle.mapPins }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <h2 style="box-sizing: border-box; height: 45px; margin: 0; padding: 16px 0 0 7px; font-size: 19px; line-height: 20px; font-weight: 500; color: #ffffff">Sharing</h2>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Share my deaths and wanted players with my guild</span><input type="checkbox" checked="{{shareGuild}}" onChange="{{ toggle.shareGuild }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">…with in-game friends</span><input type="checkbox" checked="{{shareFriends}}" onChange="{{ toggle.shareFriends }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">…with Battle.net friends</span><input type="checkbox" checked="{{shareBattleNet}}" onChange="{{ toggle.shareBattleNet }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <h2 style="box-sizing: border-box; height: 45px; margin: 0; padding: 16px 0 0 7px; font-size: 19px; line-height: 20px; font-weight: 500; color: #ffffff">Alerts</h2>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">When a recent killer comes into view</span><input type="checkbox" checked="{{alertNearby}}" onChange="{{ toggle.alertNearby }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">When an enemy kills a friend or guildmate</span><input type="checkbox" checked="{{alertFriendKilled}}" onChange="{{ toggle.alertFriendKilled }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Show alerts as a small popup (silent, fades quickly)</span><input type="checkbox" checked="{{alertPopup}}" onChange="{{ toggle.alertPopup }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Show alerts in chat</span><input type="checkbox" checked="{{alertChat}}" onChange="{{ toggle.alertChat }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Sound when a killer comes into view</span><input type="checkbox" checked="{{alertSound}}" onChange="{{ toggle.alertSound }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <div style="position: relative; height: 328px">
+        <h2 style="position: absolute; left: 7px; top: 6px; margin: 0; font-size: 19px; line-height: 20px; font-weight: 500; color: #ffffff">Recent killers ({{count}})</h2>
+        <div style="position: absolute; left: 37px; top: 37px; height: 22px; display: flex; align-items: center; gap: 8px; color: #ffd100">
+          <label for="addname" style="margin-right: 8px">Add by name</label>
+          <input id="addname" type="text" placeholder="First Last" maxlength="48" value="{{draft}}" onChange="{{ setDraft }}" onKeyDown="{{ onKey }}" style="width: 220px; height: 22px; box-sizing: border-box; padding: 0 8px; background: #08090b; border: 1px solid #4b525d; border-radius: 3px; color: #ffffff; font: inherit">
+          <button type="button" onClick="{{ add }}" style="width: 80px; height: 22px; padding: 0; background: #6e0f0c; border: 1px solid #2b0a08; border-radius: 3px; color: #ffd100; font: inherit; font-size: 14px; line-height: 20px; text-shadow: 1px 1px 0 #000000; cursor: pointer">Add</button>
         </div>
-        <label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{plates}}" onChange="{{ togglePlates }}" style="width: 18px; height: 18px; accent-color: #e8c25a">Skull beside recent killers&#39; nameplates</label>
-        <label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{pins}}" onChange="{{ togglePins }}" style="width: 18px; height: 18px; accent-color: #e8c25a">Show kills on the world map</label>
-        <h3 style="margin: 8px 0 0; font-size: 17px; font-weight: 700; color: #e8c25a">Sharing</h3>
-        <label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{shareGuild}}" onChange="{{ toggleGuild }}" style="width: 18px; height: 18px; accent-color: #e8c25a">Share my deaths and wanted players with my guild</label>
-        <label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{shareFriends}}" onChange="{{ toggleFriends }}" style="width: 18px; height: 18px; accent-color: #e8c25a">…with in-game friends</label>
-        <label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{shareBnet}}" onChange="{{ toggleBnet }}" style="width: 18px; height: 18px; accent-color: #e8c25a">…with Battle.net friends</label>
-      </div>
-      <div style="display: flex; flex-direction: column; gap: 10px">
-        <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #e8c25a">Alerts</h3>
-        <label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{nearAlert}}" onChange="{{ toggleNear }}" style="width: 18px; height: 18px; accent-color: #e8c25a">When a recent killer comes into view</label>
-        <label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{friendAlert}}" onChange="{{ toggleFriend }}" style="width: 18px; height: 18px; accent-color: #e8c25a">When an enemy kills a friend or guildmate</label>
-        <div style="color: #c9ced6; margin-top: 4px">Show alerts</div>
-        <label style="display: flex; align-items: center; gap: 10px; padding-left: 28px"><input type="checkbox" checked="{{popup}}" onChange="{{ togglePopup }}" style="width: 18px; height: 18px; accent-color: #e8c25a">As a small popup (silent, fades quickly)</label>
-        <label style="display: flex; align-items: center; gap: 10px; padding-left: 28px"><input type="checkbox" checked="{{chat}}" onChange="{{ toggleChat }}" style="width: 18px; height: 18px; accent-color: #e8c25a">In chat</label>
-        <label style="display: flex; align-items: center; gap: 10px; padding-left: 28px; color: #c9ced6"><input type="checkbox" checked="{{nearSound}}" onChange="{{ toggleSound }}" style="width: 18px; height: 18px; accent-color: #e8c25a">Sound when a killer comes into view</label>
-      </div>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 10px; flex-grow: 1; min-height: 0">
-      <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #e8c25a">Recent killers ({{count}})</h3>
-      <div style="display: flex; gap: 10px; align-items: center">
-        <label for="addname" style="color: #c9ced6">Add by name</label>
-        <input id="addname" type="text" placeholder="First Last" value="{{draft}}" onChange="{{ setDraft }}" style="flex-grow: 1; min-height: 36px; box-sizing: border-box; padding: 0 10px; background: #15191f; border: 1px solid #4b525d; border-radius: 4px; color: #e6e9ed; font: inherit">
-        <button type="button" onClick="{{ addRow }}" style="min-height: 36px; padding: 0 16px; background: #2a2f37; border: 1px solid #4b525d; border-radius: 4px; color: #e6e9ed; font: inherit; font-size: 15px; cursor: pointer">Add</button>
-      </div>
-      <div style="display: flex; flex-direction: column; border: 1px solid #2c3139; border-radius: 4px">
-        <sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
-          <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) 90px 96px; gap: 12px; align-items: center; padding: 6px 12px; border-bottom: 1px solid #1f242b">
-            <div style="display: flex; flex-direction: column"><span style="font-weight: 700; color: #ff8c6e">{{row.name}}</span><span style="font-size: 14px; color: #a3acb6">{{row.who}}</span></div>
-            <div style="color: #c9ced6">{{row.what}}</div>
-            <div style="font-size: 14px; color: #a3acb6">{{row.when}}</div>
-            <button type="button" onClick="{{ row.remove }}" aria-label="Remove {{row.name}}" style="min-height: 36px; background: #2e1a18; border: 1px solid #6b3830; border-radius: 4px; color: #ffd9d2; font: inherit; font-size: 15px; cursor: pointer">Remove</button>
+        <div style="position: absolute; left: 37px; top: 64px; font-size: 12px; line-height: 14px; color: {{messageColor}}">{{message}}</div>
+        <div style="position: absolute; left: 33px; right: 24px; top: 82px; height: 236px; box-sizing: border-box; padding: 4px; background: rgba(0, 0, 0, 0.25)">
+          <div style="height: 228px; overflow-y: auto">
+            <sc-for list="{{rows}}" as="row" hint-placeholder-count="5">
+              <div style="position: relative; height: 38px; box-sizing: border-box; border-bottom: 1px solid rgba(255, 255, 255, 0.06)">
+                <div style="position: absolute; left: 6px; top: 4px; width: 172px; line-height: 15px; color: {{row.color}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{row.name}}</div>
+                <div style="position: absolute; left: 6px; top: 21px; width: 172px; font-size: 12px; line-height: 13px; color: #808080; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{row.who}}</div>
+                <div style="position: absolute; left: 186px; right: 158px; top: 0; height: 38px; display: flex; align-items: center; color: #ffffff"><div><sc-for list="{{row.what}}" as="part" hint-placeholder-count="3"><span style="color: {{part.color}}; white-space: pre-wrap">{{part.text}}</span></sc-for></div></div>
+                <div style="position: absolute; right: 94px; top: 12px; width: 56px; font-size: 12px; line-height: 14px; text-align: right; color: #ffffff">{{row.when}}</div>
+                <button type="button" onClick="{{ row.remove }}" aria-label="Remove {{row.name}}" style="position: absolute; right: 4px; top: 8px; width: 80px; height: 22px; padding: 0; background: #6e0f0c; border: 1px solid #2b0a08; border-radius: 3px; color: #ffd100; font: inherit; font-size: 14px; line-height: 20px; text-shadow: 1px 1px 0 #000000; cursor: pointer">Remove</button>
+              </div>
+            </sc-for>
+            <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 12px 8px; color: #808080">No recent killers. Kills older than {{daysLabel}} drop off by themselves.</div>
+            </sc-if>
           </div>
-        </sc-for>
-        <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
-          <div style="padding: 14px 12px; color: #a3acb6">No recent killers. Kills older than {{daysLabel}} drop off by themselves.</div>
-        </sc-if>
+        </div>
       </div>
+      <h2 style="box-sizing: border-box; height: 45px; margin: 0; padding: 16px 0 0 7px; font-size: 19px; line-height: 20px; font-weight: 500; color: #ffffff">Other addons</h2>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Use data from other addons</span><input type="checkbox" checked="{{otherAddons}}" onChange="{{ toggle.otherAddons }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Revenge Book</span><input type="checkbox" checked="{{otherRevengeBook}}" onChange="{{ toggle.otherRevengeBook }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Grudgekeeper</span><input type="checkbox" checked="{{otherGrudgekeeper}}" onChange="{{ toggle.otherGrudgekeeper }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">HeadHunter</span><input type="checkbox" checked="{{otherHeadHunter}}" onChange="{{ toggle.otherHeadHunter }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Kill on Sight</span><input type="checkbox" checked="{{otherKillOnSight}}" onChange="{{ toggle.otherKillOnSight }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <div style="height: 76px; box-sizing: border-box; padding: 4px 0 0 37px; font-size: 12px; line-height: 16px; color: #c9cfd6">
+        <sc-for list="{{status}}" as="line" hint-placeholder-count="4">
+          <div>{{line.text}}</div>
+        </sc-for>
+      </div>
+      <h2 style="box-sizing: border-box; height: 45px; margin: 0; padding: 16px 0 0 7px; font-size: 19px; line-height: 20px; font-weight: 500; color: #ffffff">Troubleshooting</h2>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Keep a diagnostic log</span><input type="checkbox" checked="{{diagnosticLog}}" onChange="{{ toggle.diagnosticLog }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
     </div>
   </div>
-  <div style="font-size: 13px; line-height: 1.45; color: #a3acb6">Defaults shown: 7 days; details on Shift; everything else on. A player you add by name shows &#8220;Wanted by you&#8221;, gets the skull and alerts, and is shared like your deaths; a friend&#39;s shows their name.</div>
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: #a3acb6">
+    <div>Defaults shown: 7 days, details on Shift, and everything else on except the diagnostic log. Defaults puts the options back and leaves the list alone.</div>
+    <div>The list has one row per player, newest activity first, and scrolls after 6 rows. A player you add by name shows &#8220;Wanted by you&#8221;, gets the skull and alerts, and is shared like your deaths. A name whose class isn&#39;t known is coral.</div>
+    <div>Labels are shown in full here. The game&#39;s own page gives them less room, so a long one may be cut short. Hovering an option says what it does.</div>
+  </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":940}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":1710}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = this.defaults();
+    this.state = { ...this.defaults(), draft: '', message: 'Ruskar Redtusk is now wanted by you.', good: true, rows: this.sample() };
   }
+  // Store.lua's DEFAULTS
   defaults() {
     return {
-      days: 7, modifier: 'Shift', plates: true, pins: true, nearAlert: true, friendAlert: true,
-      popup: true, chat: true, nearSound: true,
-      shareGuild: true, shareFriends: true, shareBnet: true, draft: '',
-      rows: [
-        { id: 1, name: 'Gorvak Ashmane', who: 'Level 41 Orc Rogue', what: '(5) You, Mira, Tavish, +1 more', when: '2h ago' },
-        { id: 2, name: 'Shazra Vex', who: 'Level 39 Troll Hunter', what: '(1) You', when: '2h ago' },
-        { id: 3, name: 'Ruskar Redtusk', who: 'Level 44 Orc Warrior', what: '(1) Tavish', when: '3d ago' },
-        { id: 4, name: 'Velka Duskmantle', who: 'Level 40 Undead Mage', what: '(2) Mira', when: '6d ago' },
-        { id: 5, name: 'Darrok Vane', who: 'Level 43 Undead Rogue', what: 'Wanted by Mira', when: '1d ago' }
-      ]
+      expiryDays: 7, detailsModifier: 'SHIFT', nameplates: true, mapPins: true,
+      shareGuild: true, shareFriends: true, shareBattleNet: true,
+      alertNearby: true, alertFriendKilled: true, alertPopup: true, alertChat: true, alertSound: true,
+      otherAddons: true, otherRevengeBook: true, otherGrudgekeeper: true, otherHeadHunter: true, otherKillOnSight: true,
+      diagnosticLog: false
     };
+  }
+  sample() {
+    const rogue = '#fff468', hunter = '#aad372', mage = '#3fc7eb', warrior = '#c69b6d';
+    const mira = { text: 'Mira', color: '#ffffff' }, tavish = { text: 'Tavish', color: '#f48cba' };
+    const t = (text) => ({ text, color: '#ffffff' });
+    return [
+      { id: 1, name: 'Ruskar Redtusk', color: warrior, who: 'Level 44 Warrior', what: [t('(1) '), tavish, t(' · Wanted by you')], when: '1m ago', mine: true },
+      { id: 2, name: 'Gorvak Ashmane', color: rogue, who: 'Level 41 Rogue', what: [t('(5) You, '), mira, t(', '), tavish, t(', +1 more')], when: '2h ago' },
+      { id: 3, name: 'Shazra Vex', color: hunter, who: 'Level 39 Hunter', what: [t('(1) You')], when: '2h ago' },
+      { id: 4, name: 'Darrok Vane', color: rogue, who: 'Level 43 Rogue', what: [t('Wanted by '), mira], when: '1d ago' },
+      { id: 5, name: 'Velka Duskmantle', color: mage, who: 'Level 40 Mage', what: [t('(2) '), mira, t(', '), tavish], when: '1d ago' }
+    ];
+  }
+  say(message, good) { this.setState({ message, good }); }
+  add() {
+    // As List.lua's CleanName: letters, spaces and apostrophes, first and last name.
+    const text = (this.state.draft || '').replace(/[\s-]+/g, ' ').trim();
+    if (!text) return this.say("Type a player's name first.", false);
+    if (/[^\p{L} ']/u.test(text)) return this.say("That isn't a player name: use letters and spaces only.", false);
+    if (text.indexOf(' ') < 0) return this.say("Type the player's first and last name.", false);
+    const name = text.split(' ').map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    const seen = this.state.rows.find((r) => r.name === name);
+    if (seen && seen.mine) return this.say(name + ' is already wanted by you.', false);
+    const row = seen
+      ? { ...seen, mine: true, when: '1m ago', what: seen.what.concat([{ text: ' · Wanted by you', color: '#ffffff' }]) }
+      : { id: Date.now(), name, color: '#ff8c6e', who: 'Not seen yet', what: [{ text: 'Wanted by you', color: '#ffffff' }], when: '1m ago', mine: true };
+    this.setState({ draft: '', message: name + ' is now wanted by you.', good: true, rows: [row].concat(this.state.rows.filter((r) => r !== seen)) });
+  }
+  status() {
+    const s = this.state;
+    if (!s.otherAddons) return ['Not in use: "Use data from other addons" is off.'];
+    return [
+      s.otherRevengeBook ? 'Revenge Book: listening · 3 this session' : 'Revenge Book: switched off',
+      s.otherGrudgekeeper ? 'Grudgekeeper: listening' : 'Grudgekeeper: switched off',
+      s.otherHeadHunter ? 'HeadHunter: listening' : 'HeadHunter: switched off',
+      s.otherKillOnSight ? 'Kill on Sight: not loaded' : 'Kill on Sight: switched off'
+    ];
   }
   renderVals() {
     const s = this.state;
-    const flip = (key) => () => this.setState({ [key]: !this.state[key] });
+    const toggle = {};
+    Object.keys(this.defaults()).forEach((key) => { toggle[key] = () => this.setState({ [key]: !this.state[key] }); });
+    const daysLabel = s.expiryDays + (s.expiryDays === 1 ? ' day' : ' days');
     return {
-      days: s.days,
-      daysLabel: s.days + (s.days === 1 ? ' day' : ' days'),
-      setDays: (e) => this.setState({ days: Number(e.target.value) }),
-      modifier: s.modifier,
-      setModifier: (e) => this.setState({ modifier: e.target.value }),
-      plates: s.plates, pins: s.pins, nearAlert: s.nearAlert, friendAlert: s.friendAlert,
-      popup: s.popup, chat: s.chat, nearSound: s.nearSound,
-      shareGuild: s.shareGuild, shareFriends: s.shareFriends, shareBnet: s.shareBnet,
-      togglePlates: flip('plates'), togglePins: flip('pins'), toggleNear: flip('nearAlert'), toggleFriend: flip('friendAlert'),
-      togglePopup: flip('popup'), toggleChat: flip('chat'), toggleSound: flip('nearSound'),
-      toggleGuild: flip('shareGuild'), toggleFriends: flip('shareFriends'), toggleBnet: flip('shareBnet'),
-      draft: s.draft,
+      ...s, toggle, daysLabel,
+      setDays: (e) => this.setState({ expiryDays: Number(e.target.value) }),
+      setModifier: (e) => this.setState({ detailsModifier: e.target.value }),
       setDraft: (e) => this.setState({ draft: e.target.value }),
-      addRow: () => {
-        const name = (this.state.draft || '').trim();
-        if (!name) return;
-        const id = Date.now();
-        this.setState({ draft: '', rows: [{ id, name, who: 'Not seen yet', what: 'Wanted by you', when: 'now' }].concat(this.state.rows) });
-      },
+      onKey: (e) => { if (e.key === 'Enter') this.add(); },
+      add: () => this.add(),
+      // The game's Defaults button resets the options, not the list.
       resetAll: () => this.setState(this.defaults()),
+      messageColor: s.good ? '#8ce68c' : '#ff7366',
+      status: this.status().map((text) => ({ text })),
       count: s.rows.length,
       empty: s.rows.length === 0,
-      rows: s.rows.map((r) => ({ ...r, remove: () => this.setState({ rows: this.state.rows.filter((x) => x.id !== r.id) }) }))
+      rows: s.rows.map((r) => ({ ...r, remove: () => this.setState({ message: 'Removed ' + r.name + '.', good: true, rows: this.state.rows.filter((x) => x.id !== r.id) }) }))
     };
   }
 }
