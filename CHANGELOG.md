@@ -15,6 +15,16 @@
   separate kills. The players who just killed you don't alert until you're alive again. Then each one
   does when they come into view, or at once if their nameplate is already up, still at most once every
   5 minutes per player.
+- Killing a player 10 or more levels below you is a **dishonorable kill**, and now it shows. Whoever did
+  it gets a red skull and crossbones in place of the usual skull: beside their nameplate, in alerts and
+  in the settings list. Their tooltip counts those kills, and holding Shift marks which ones they were.
+  On the map, such a kill is a skull and crossbones too, in the usual colours. Each killer is judged by
+  their own level, so someone near the victim's level who helped isn't marked.
+- An enemy whose level the game shows as "??" is at least 10 levels above you, so being killed by one
+  counts. They now show as "(??)" after their name instead of with no level.
+- Guildmates and friends see the same marks for your deaths as you do, once they have this version too.
+  Older versions still receive your deaths as before. Deaths recorded before this version aren't marked.
+- New option: "Mark dishonorable kills", on by default.
 
 ## v0.7.0
 

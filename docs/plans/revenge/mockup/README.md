@@ -1,7 +1,7 @@
 # Revenge UI mock-up
 
-The source of the mock-up canvas, as of 2026-12-31 (id `1798765128-91a6`). The first five boards show the
-addon as built: their wording, colours and layout come from its code (#57). Where a board and the
+The source of the mock-up canvas, as of 2026-12-31 (id `1798767152-584d`). The boards show the
+addon as built: their wording, colours and layout come from its code (#57, #51). Where a board and the
 addon disagree, the addon is right. The values behind them are in the
 [design system](../DESIGN-SYSTEM.md).
 
@@ -16,7 +16,7 @@ copies together, so the files here and there stay the same. These files don't re
 | Settings | `Settings.dc.html` | Options › AddOns › Revenge, with every option, the list of recent killers and add-by-name. The controls work |
 | Alerts | `Alerts.dc.html` | The silent popup, and the chat lines for "killer nearby", "friend or guildmate killed" and your own death |
 | Map pins | `MapPins.dc.html` | Skull pins coloured for you, friends and guildmates; a pin's hover details; the right-click "Dismiss kill" menu |
-| Dishonorable (concept) | `Dishonorable.dc.html` | **A concept: none of it is built.** Ideas for marking players who kill someone far below their level (#51), with three options for the nameplate mark. It predates names in class colours, so its tooltips still have the old "(friend)" and "(guild)" tags |
+| Dishonorable kills | `Dishonorable.dc.html` | Everything that marks someone who kills a player 10 or more levels below them (#51): the red skull and crossbones on a nameplate, in the tooltip and its details, in the alerts, on the map, and in the settings list |
 
 Some things are stand-ins: the boards use web fonts in place of the game's, a drawing of the game's
 raid-target skull, and shapes for the game world and map. All names, guilds and kills are made up.
