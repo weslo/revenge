@@ -31,12 +31,12 @@ local yourDeath                 -- the kill you're dead from, until you're alive
 
 local function Setting(key) return Store.Setting(key) == true end
 
--- Shows an alert, with the popup's icon (Popup.lua): the usual skull when nil. Returns how
--- it showed ("popup, chat, sound"), for the diagnostic log.
-local function Show(title, detail, chat, sound, icon)
+-- Shows an alert, with the popup's look, and its icon when it isn't the look's own
+-- (Popup.lua). Returns how it showed ("popup, chat, sound"), for the diagnostic log.
+local function Show(title, detail, chat, sound, look, icon)
     local how = {}
     if Setting("alertPopup") and ns.Popup then
-        how[#how + 1] = ns.Try(ns.Popup.Show, title, detail, icon) and "popup" or "popup failed"
+        how[#how + 1] = ns.Try(ns.Popup.Show, title, detail, look, icon) and "popup" or "popup failed"
     end
     if Setting("alertChat") then
         ns.Print(chat)
@@ -92,7 +92,7 @@ function Alerts.Seen(identity)
     lastNearby[id] = now
     local name = Identity.NameText(identity)
     local how = Show(L.ALERT_NEARBY:format(name), summary, L.ALERT_NEARBY_CHAT:format(name, summary), true,
-        dishonorable > 0 and "crossbones")
+        "nearby", dishonorable > 0 and "crossbones")
     ns.Log("alert", "nearby: %s: %s (%s)", Identity.LogName(identity), (ns.Tooltip.Summary(identity, now)), how)
     return true
 end
@@ -147,7 +147,7 @@ function Alerts.FriendKilled(kill)
         if dishonorable then
             detail = (zone and zone .. " · " or "") .. Dishonor.InColor(L.DISHONORABLE_KILL)
         end
-        local how = Show(title, detail, chat, false, dishonorable and "crossbones")
+        local how = Show(title, detail, chat, false, "killed", dishonorable and "crossbones")
         if linked then how = how:gsub("chat", "chat with a map link", 1) end
         ns.Log("alert", "killed: %s by %s%s in %s%s (%s)", Identity.LogName(kill.victim),
             Identity.KillersText(kill.killers, MAX_KILLER_NAMES, true), Dishonor.LogText(kill.killers), zone or "?",
@@ -173,7 +173,7 @@ function Alerts.Revenge(avenger, enemy, kills)
         end
         local suffix = test and not demo and L.ALERT_TEST or ""
         local how = Show(L.ALERT_REVENGE:format(who, whom) .. suffix, killed,
-            L.ALERT_REVENGE_CHAT:format(who, whom, killed) .. suffix, false, "swords")
+            L.ALERT_REVENGE_CHAT:format(who, whom, killed) .. suffix, false, "revenge")
         ns.Log("alert", "revenge: %s on %s, who killed %s%s (%s)", Identity.LogName(avenger), Identity.LogName(enemy),
             ns.Tooltip.VictimsText(kills), demo and ", the demo" or test and ", a test" or "", how)
     end

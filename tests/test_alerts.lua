@@ -119,6 +119,66 @@ test("popups stack, three at most", function()
     eq(ns.Popup.frames[1].title.text, "Alert 4", "the oldest was reused")
 end)
 
+-- How a popup looks (#63), as "background / border / title / icon", each colour in hex.
+local function Look(frame)
+    local function Hex(color)
+        return ("#%02x%02x%02x"):format(math.floor(color[1] * 255 + 0.5), math.floor(color[2] * 255 + 0.5),
+                                        math.floor(color[3] * 255 + 0.5))
+    end
+    local border
+    eq(#frame.border, 4, "a strip along each side")
+    for i, side in ipairs(frame.border) do
+        local now = side:IsShown() and Hex(side.fill) or "none"
+        ok(i == 1 or now == border, "all four sides the same")
+        border = now
+    end
+    return ("%s %d%% / %s / %s / %s %s"):format(Hex(frame.background.fill), frame.background.fill[4] * 100 + 0.5,
+        border, Hex(frame.title.color), frame.icon.texture:match("[^\\]+$"), Hex(frame.icon.color))
+end
+
+local NEARBY = "#0d0d0f 78% / none / #ff8c6e / Skull #ff8c6e"
+local KILLED = "#3a100c 90% / #ff8c6e / #ffc4b3 / Skull #ff8c6e"
+local REVENGE = "#261b08 90% / #d6a23e / #ffe9b8 / Swords #ffc84a"
+
+test("a kill is red, revenge is gold, and a killer nearby keeps the dark popup", function()
+    local ns = LoadAddon()
+    local kill = KillOnMe(ns)
+    Target(GORVAK_UNIT)
+    ns.Alerts.FriendKilled(ns.Merge.SubmitKill({
+        victim = { name = "Mira Thornwood", key = "mira thornwood", level = 34 }, killers = { Gorvak() },
+        at = Mock.now - 30, precision = "exact", zone = "Duskwood", sources = { guild = true } }))
+    Mock.Advance(1)
+    ns.Alerts.Revenge(ns.Identity.Self(), Gorvak(), { kill })
+    local popups = ShownPopups(ns)
+    eq(#popups, 3)
+    eq(Look(popups[1]), NEARBY)
+    eq(Look(popups[2]), KILLED)
+    eq(Look(popups[3]), REVENGE)
+end)
+
+test("a dishonorable kill keeps its red crossbones, on the popup of its kind", function()
+    local ns = LoadAddon()
+    eq(Look(ns.Popup.Show("Nearby", nil, "nearby", "crossbones")), "#0d0d0f 78% / none / #ff8c6e / Crossbones #ff4545")
+    eq(Look(ns.Popup.Show("Killed", nil, "killed", "crossbones")), "#3a100c 90% / #ff8c6e / #ffc4b3 / Crossbones #ff4545")
+end)
+
+test("a reused popup takes the new alert's look, whichever it had", function()
+    local ns = LoadAddon()
+    eq(Look(ns.Popup.Show("No look given")), NEARBY)
+    ns.Popup.frames[1]:Hide()
+    local looks = { nearby = NEARBY, killed = KILLED, revenge = REVENGE }
+    for before in pairs(looks) do
+        for after, expected in pairs(looks) do
+            ns.Popup.Show("Before", nil, before)
+            ns.Popup.frames[1]:Hide()
+            local frame = ns.Popup.Show("After", nil, after)
+            eq(frame, ns.Popup.frames[1], "the same frame")
+            eq(Look(frame), expected, before .. ", then " .. after)
+            frame:Hide()
+        end
+    end
+end)
+
 ---------------------------------------------------------------------------
 -- The map link after a killed line: the game's own map pin link to 1431 (0.42, 0.61).
 local LINK = " |cffffff00|Hworldmap:1431:4200:6100|h[Show on map]|h|r"
