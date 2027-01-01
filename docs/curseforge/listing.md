@@ -112,7 +112,7 @@ item of that list in a paragraph, which drops each item's text below its bullet.
 - 🎯 **Wanted:** mark a player with `/revenge add First Last`. Your guild and friends see it on their tooltip.
 - 🔔 **Alerts:** a quiet popup when a killer or Wanted player shows up, when a friend gets killed, or when one of you gets revenge.
 - 🗺️ **Map:** skulls where you and your friends died.
-- ☠️ **Nameplates:** a small skull next to recent killers.
+- ☠️ **Nameplates:** a small skull next to recent killers, or a red skull and crossbones if they've killed someone 10 or more levels below them.
 - 🧩 **Other addons:** also reads Revenge Book, Grudgekeeper, HeadHunter and Kill on Sight.
 
 Only open-world deaths count, not dungeons, raids or battlegrounds.
