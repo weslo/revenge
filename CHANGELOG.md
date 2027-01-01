@@ -1,6 +1,6 @@
 # Revenge changelog
 
-## Unreleased
+## v0.8.1
 
 - You can now tell alert popups apart at a glance. When someone gets revenge, the popup is gold, with a gold
   border and gold crossed swords. When a friend or guildmate is killed, it's dark red with a coral border. A
