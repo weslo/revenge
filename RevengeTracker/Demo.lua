@@ -7,7 +7,9 @@
 --   - a Wanted mark on them by Mira: "Wanted by Mira";
 --   - a skull near you on the map for each death, in all three colours;
 --   - the alert for Mira's death, once, without " (test)". She's 12 levels below the target,
---     so it's a dishonorable kill (#51), and the target gets that mark everywhere.
+--     so it's a dishonorable kill (#51), and the target gets that mark everywhere;
+--   - a few seconds later, once that popup has faded, the alert that Tavish got revenge on
+--     them (#49).
 --
 -- The made-up players have no GUID, so the game can't say whose they are. Each carries a
 -- demoGroup instead ("guild" or "friend"), which Identity.Group reads. That way it needs
@@ -34,7 +36,10 @@ local DEATHS = {
     { who = TAVISH, ago = 3 * 3600, dx = 0.045, dy = 0.03 },
 }
 local MARK_AGO = 2 * 86400
+local REVENGE_AFTER = 5         -- seconds; the alert itself waits one more (Alerts.lua)
 local EDGE = 0.02               -- skulls stay this far inside the map
+
+local stagings = 0              -- counts them, so only the newest one's revenge shows
 
 local function MadeUp(who, targetLevel)
     local identity = Identity.Make(who.name, nil)
@@ -47,6 +52,20 @@ end
 local function Near(value, offset)
     if not value then return nil end
     return math.min(1 - EDGE, math.max(EDGE, value + offset))
+end
+
+-- Tavish got revenge on the target, unless the demo is gone or staged again by then.
+local function StageRevenge(target, level)
+    stagings = stagings + 1
+    local staging = stagings
+    ns.After(REVENGE_AFTER, function()
+        if staging ~= stagings then return end
+        local kills = {}
+        for _, kill in ipairs(ns.Tooltip.RecentKillsBy(target, ns.Now())) do
+            if kill.demo then kills[#kills + 1] = kill end
+        end
+        if #kills > 0 and ns.Alerts then ns.Alerts.Revenge(MadeUp(TAVISH, level), target, kills) end
+    end)
 end
 
 -- Stages the demo on `target` (an identity). Returns true if it did, and whether the
@@ -85,6 +104,7 @@ function Demo.Stage(target)
     end)
     ns.Log("demo", "staged on %s, in %s (%s)", target.name, zone or "?", mapped and "with map skulls" or "no position")
     if alertFor then ns.Try(ns.Alerts and ns.Alerts.FriendKilled, alertFor) end
+    StageRevenge(target, level)
     return true, mapped
 end
 

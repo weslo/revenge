@@ -1,12 +1,13 @@
-"""Draws Revenge's two marks (the accepted mock-ups' SVGs) into RevengeTracker/Media/:
+"""Draws Revenge's three marks (the accepted mock-ups' SVGs) into RevengeTracker/Media/:
 
   Skull.tga       the usual skull
   Crossbones.tga  the same skull over crossed bones, for dishonorable kills (#51)
+  Swords.tga      crossed swords, for the alert that someone got revenge (#49)
 
-Both are white with dark eyes and a thin dark outline, so the game can tint them with
-SetVertexColor (coral for you, blue for friends, yellow for guildmates, red for a
-dishonorable kill) and they stay readable on nameplates and the map. 64x64, 32-bit TGA,
-which WoW loads from addon folders.
+All are white with a thin dark outline, and the skulls have dark eyes, so the game can
+tint them with SetVertexColor (coral for you, blue for friends, yellow for guildmates,
+red for a dishonorable kill) and they stay readable on nameplates and the map. 64x64,
+32-bit TGA, which WoW loads from addon folders.
 
 Usage: python -I tools/make_skull.py   (rewrites the files; the output is deterministic)
 """
@@ -33,6 +34,14 @@ BONES = [((3.4, 4.2), (16.6, 15.8)), ((16.6, 4.2), (3.4, 15.8))]
 KNOBS = [(2.6, 3.4), (17.4, 3.4), (2.6, 16.6), (17.4, 16.6)]
 BONE_RADIUS, KNOB_RADIUS = 1.1, 1.7
 BONE_EDGE, KNOB_EDGE = 0.7, 0.6   # outline width around each
+
+# The swords' viewBox is 0 0 20 20: one sword, point at the top right, over its mirror image.
+SWORDS_VIEW = 20.0
+BLADE = [(17.9, 2.1), (17.3, 5.1), (8.3, 14.1), (5.9, 11.7), (14.9, 2.7)]
+HILT = [((3.9, 10.9), (9.1, 16.1)), ((6.2, 13.8), (3.4, 16.6))]   # the guard, then the grip
+POMMEL = (3.0, 17.0, 1.4)
+HILT_RADIUS = 0.9
+BLADE_EDGE, HILT_EDGE, POMMEL_EDGE = 0.7, 0.7, 0.6   # outline width around each
 
 MEDIA = Path(__file__).resolve().parent.parent / "RevengeTracker" / "Media"
 
@@ -111,13 +120,33 @@ def bones_at(x, y) -> tuple[float, float]:
     return 0.0, OUTLINE_ALPHA if out <= 1 else 0.0
 
 
-def crossbones_at(poly, x, y) -> tuple[float, float]:
-    shade, alpha = skull_at(poly, x - BONES_SKULL_AT[0], y - BONES_SKULL_AT[1])
+def over(top, under) -> tuple[float, float]:
+    shade, alpha = top
     if alpha == 1.0:
-        return shade, alpha
-    under_shade, under_alpha = bones_at(x, y)     # the skull's outline lies over the bones
+        return top
+    under_shade, under_alpha = under
     total = alpha + under_alpha * (1 - alpha)
     return (shade * alpha + under_shade * under_alpha * (1 - alpha)) / total if total else 0.0, total
+
+
+def crossbones_at(poly, x, y) -> tuple[float, float]:
+    # The skull's outline lies over the bones.
+    return over(skull_at(poly, x - BONES_SKULL_AT[0], y - BONES_SKULL_AT[1]), bones_at(x, y))
+
+
+def sword_at(x, y) -> tuple[float, float]:
+    px, py, radius = POMMEL
+    # How far outside the sword's shape the point is, in outline widths: 0 or less is inside.
+    out = min(0.0 if inside(BLADE, x, y) else edge_distance(BLADE, x, y) / BLADE_EDGE,
+              min(segment_distance(a, b, x, y) - HILT_RADIUS for a, b in HILT) / HILT_EDGE,
+              (math.hypot(x - px, y - py) - radius) / POMMEL_EDGE)
+    if out <= 0:
+        return 1.0, 1.0
+    return 0.0, OUTLINE_ALPHA if out <= 1 else 0.0
+
+
+def swords_at(_, x, y) -> tuple[float, float]:
+    return over(sword_at(x, y), sword_at(SWORDS_VIEW - x, y))
 
 
 def render(mark, view) -> bytes:
@@ -153,6 +182,7 @@ def write(name, mark, view) -> None:
 def main() -> None:
     write("Skull.tga", skull_at, VIEW)
     write("Crossbones.tga", crossbones_at, BONES_VIEW)
+    write("Swords.tga", swords_at, SWORDS_VIEW)
 
 
 if __name__ == "__main__":

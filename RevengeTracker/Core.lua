@@ -7,6 +7,8 @@ ns.VERSION = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadat
 -- Revenge's own skull (drawn from the accepted mock-up by tools/make_skull.py): white,
 -- tinted per use, so it can't be mistaken for the raid-target skull.
 ns.SKULL_TEXTURE = "Interface\\AddOns\\" .. addonName .. "\\Media\\Skull"
+-- Crossed swords, from the same tool, for the alert that someone got revenge (Avenge.lua).
+ns.SWORDS_TEXTURE = "Interface\\AddOns\\" .. addonName .. "\\Media\\Swords"
 
 -- Colours by whose death it was (the mock-up's map pins): you, a friend, a guildmate.
 ns.Colors = {

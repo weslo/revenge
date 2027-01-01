@@ -137,7 +137,9 @@ test("the demo's death alert shows once, as a real one would, without (test)", f
        "a priest, in white; 12 levels below her killer is grey at a green range of 8")
     eq(popups[1].detail.text, "Duskwood · |cffff4545Dishonorable kill|r")
     Mock.Advance(30)
-    eq(#Lines(), 0, "once")
+    local later = Lines()
+    eq(#later, 1, "once; the other line is Tavish's revenge (test_avenge.lua)")
+    ok(later[1]:find("got revenge", 1, true))
     local log = table.concat(RevengeTrackerDB.log, "\n")
     ok(log:find("demo staged on Gorvak Ashmane, in Duskwood (with map skulls)", 1, true), "the staging is logged")
     ok(log:find("killed: Mira Thornwood (29) by Gorvak Ashmane (41), dishonorable for Gorvak Ashmane in Duskwood, the demo (popup, chat with a map link)", 1, true),

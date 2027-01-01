@@ -135,7 +135,7 @@ test("the settings page follows the mock-up: Kills, Sharing, Alerts, the list, o
     eq(table.concat(kinds, ", "), table.concat({
         "# Kills", "slider", "dropdown", "checkbox", "checkbox", "checkbox",
         "# Sharing", "checkbox", "checkbox", "checkbox",
-        "# Alerts", "checkbox", "checkbox", "checkbox", "checkbox", "checkbox",
+        "# Alerts", "checkbox", "checkbox", "checkbox", "checkbox", "checkbox", "checkbox",
         "RevengeTrackerListTemplate",
         "# Other addons", "checkbox", "checkbox", "checkbox", "checkbox", "checkbox",
         "RevengeTrackerOthersTemplate",
@@ -145,7 +145,10 @@ test("the settings page follows the mock-up: Kills, Sharing, Alerts, the list, o
     local labels = {}
     for _, setting in pairs(Mock.settings) do labels[setting.key] = setting.name end
     eq(labels.nameplates, "Skull beside recent killers' nameplates")
-    eq(labels.shareFriends, "…with in-game friends")
+    eq(labels.shareGuild, "Share with my guild")
+    eq(labels.shareFriends, "Share with in-game friends")
+    eq(labels.shareBattleNet, "Share with Battle.net friends")
+    eq(labels.alertRevenge, "When someone gets revenge on a recent killer")
     eq(labels.alertPopup, "Show alerts as a small popup (silent, fades quickly)")
 end)
 
@@ -223,5 +226,5 @@ test("if the list can't be built, the rest of the settings page still is", funct
     Settings.CreateElementInitializer = original
     ok(loaded, tostring(err))
     ok(Mock.registeredCategory, "category registered")
-    eq(#Mock.page, 24, "everything but the list and the other addons' status lines")
+    eq(#Mock.page, 25, "everything but the list and the other addons' status lines")
 end)

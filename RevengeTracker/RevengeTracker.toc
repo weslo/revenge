@@ -18,6 +18,7 @@ Foreign.lua
 Deaths.lua
 Demo.lua
 Tooltip.lua
+Avenge.lua
 List.lua
 Friends.lua
 Share.lua
