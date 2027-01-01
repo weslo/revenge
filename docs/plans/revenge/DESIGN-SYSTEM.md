@@ -5,7 +5,7 @@ file it lives in is named beside it. If the two ever disagree, the code is right
 updating. The [mock-ups](mockup/README.md) show the same things drawn together.
 
 Revenge keeps the game's own look: its fonts, tooltips, settings controls and menus, with no skin of
-its own. What it adds is small: two icons, one popup and a handful of colours.
+its own. What it adds is small: three icons, one popup and a handful of colours.
 
 Sizes are in the game's UI units, which grow and shrink with the player's UI scale.
 
@@ -15,7 +15,7 @@ Sizes are in the game's UI units, which grow and shrink with the player's UI sca
 
 | Colour | Value | In the code as | Used for | Set in |
 |---|---|---|---|---|
-| Coral | `#ff8c6e` | `1, 0.549, 0.431` | You, and Revenge itself: your map pins, the nameplate skull, the popup's skull and title | `ns.Colors.you`, `Core.lua` |
+| Coral | `#ff8c6e` | `1, 0.549, 0.431` | You, and Revenge itself: your map pins, the nameplate skull, the popup's skull or crossed swords, and its title | `ns.Colors.you`, `Core.lua` |
 | | | `\|cffff8c6e` | "Revenge" at the start of a chat line | `L.PREFIX`, `Locales/enUS.lua` |
 | | | `1, 0.55, 0.43` | The tooltip's skull lines | `LINE_R, LINE_G, LINE_B`, `Tooltip.lua` |
 | | | `1, 0.55, 0.43` | A name in the settings list when the class isn't known | `NAME_R, NAME_G, NAME_B`, `ListPanel.lua` |
@@ -47,9 +47,10 @@ the name (DEC-037).
 each time: an addon's `CUSTOM_CLASS_COLORS` first, then the game's own (`Identity.ClassColorCode`).
 "You" and "you" aren't names and stay in the line's colour. So does a name whose class isn't known.
 
-**Level colours** are for a death's victim, and show how far above or below their killer they were.
+**Level colours** are for whoever was killed, and show how far above or below their killer they were.
 Revenge asks the game's `GetRelativeDifficultyColor`, from the highest-level killer's level about
-the victim's (`Identity.VictimText`):
+the victim's (`Identity.VictimText`). In a revenge alert that's the enemy's level, from the level of
+whoever got revenge (`Identity.SeenText`):
 
 | Victim's level, against the killer's | Colour |
 |---|---|
@@ -59,7 +60,8 @@ the victim's (`Identity.VictimText`):
 | Further below, within your own range for green | Green `#40bf40` |
 | Below that | Grey `#808080` |
 
-If either level is unknown, the victim's level is in the line's own colour. So is every killer's.
+If either level is unknown, the victim's level is in the line's own colour. So is every killer's, and that
+of whoever got revenge.
 
 ## The skull
 
@@ -88,6 +90,11 @@ the same size (`SCALE`, `Dishonor.lua`).
 | In a line of text, before a name or a kill | As high as the text | Bright red | See [Counts](#counts-wanted-and-times) |
 
 With "Mark dishonorable kills" off, none of this shows, and the usual skull is used.
+
+### The crossed swords
+
+Someone got revenge (#49, DEC-042): `Media/Swords.tga`, two crossed swords in the same style, made the same
+way by the same script. They show in that alert's popup only, 24×24 and coral, in the skull's place.
 
 ### In tooltips
 
@@ -119,6 +126,8 @@ Tooltip and menu lines have the game's tooltip and menu fonts, and chat lines ha
 | A killer, or anyone by full name | `Gorvak Ashmane (41)`, the level in the line's colour | Alerts, map pin |
 | A death's victim | `Mira Thornwood (34)`, the level in its level colour | Alerts, the tooltip's details, map pin |
 | You, as a victim | `You (40)`, the level in its level colour | The tooltip's details, map pin |
+| Whoever got revenge | `Tavish Brightforge (47)`, the level in the line's colour; `You`, with no level | Revenge alert |
+| The enemy they killed | `Gorvak Ashmane (41)`, the level in its level colour | Revenge alert |
 | A killer whose level the game hid ("??", 10 or more above you) | `Vexx Bladewind (??)` | Alerts, map pin |
 | A killer, in a dishonorable kill | The red crossbones, then the name: `☠ Vexx Bladewind (??)` | Alerts, map pin |
 | Level not known | The name alone, never a guess | Everywhere |
@@ -132,6 +141,7 @@ With a kill, a level is the one they had when it happened (DEC-037).
 | What | Written | Rule |
 |---|---|---|
 | Recent kills | `(5) You, Mira, Tavish, +1 more` | The number counts kills, the names are the people killed. You first, then newest first, up to 3 names |
+| Who an enemy has killed | `Gorvak has killed you, Mira, Tavish, +1 more` | Revenge alert. First names. The same order and limit, with no number |
 | Added by name | `Wanted by you, Mira` | Who added them. The same order and limit |
 | Dishonorable kills | `(3) You, Mira, Tavish · 2 dishonorable`, the last part in bright red | Alerts and the list. Left out when there are none |
 | | `2 dishonorable kills`, `1 dishonorable kill` | The tooltip's own line, in bright red after the red crossbones |
@@ -170,12 +180,13 @@ Revenge adds lines to the end of the game's own player tooltip (`Tooltip.lua`):
 | Place | Centred, the first one 150 below the top of the screen, 6 between them |
 | How many | 3. A fourth takes the place of the oldest |
 | Time | 4 seconds, then fades over 0.8. A click fades it over 0.15 |
-| Inside | Skull or crossbones centred 22 from the left. Text 44 from the left and 10 from the right edge, 3 between its two lines. Each is one line, cut short if it's too long |
+| Inside | Skull, crossbones or crossed swords centred 22 from the left. Text 44 from the left and 10 from the right edge, 3 between its two lines. Each is one line, cut short if it's too long |
 
 | Alert | First line, in coral | Second line, in white |
 |---|---|---|
 | Killer nearby | `Gorvak Ashmane (41) is nearby` | The count, how many were dishonorable, "Wanted by …", or what there is of them |
 | Friend or guildmate killed | `Mira Thornwood (34) was killed by Velka Duskmantle (40)` | The zone; `Duskwood · Dishonorable kill` if it was |
+| Someone got revenge | `Tavish Brightforge (47) got revenge on Gorvak Ashmane (41)!`, or `You got revenge on …` | `Gorvak has killed you, Mira, Tavish, +1 more` |
 
 ### Chat
 
@@ -187,11 +198,13 @@ the link (`ns.Print` in `Core.lua`, `Alerts.lua`).
 | Killer nearby | `Revenge: Gorvak Ashmane (41) is nearby: (5) You, Mira, Tavish, +1 more.` | The game's map ping (`MAP_PING`) |
 | Friend or guildmate killed | `Revenge: Mira Thornwood (34) was killed by Velka Duskmantle (40) in Duskwood. [Show on map]` | None |
 | Your own death | `Revenge: You were killed by Gorvak Ashmane (41), Shazra Vex (39) in Hillsbrad Foothills. [Show on map]` | None, and no popup |
+| Someone got revenge | `Revenge: Tavish Brightforge (47) got revenge on Gorvak Ashmane (41)! Gorvak has killed you, Mira, Tavish, +1 more.` | None |
 
 A dishonorable kill's line says `Dishonorable kill.` in bright red after the place, before the link:
 `Revenge: Mira Thornwood (34) was killed by ☠ Vexx Bladewind (??) in Duskwood. Dishonorable kill. [Show on map]`.
 
-The link is there only when the place is known and the game can put a map pin on it (DEC-035). With
+A revenge alert has no place and no link. On the others, the link is there only when the place is
+known and the game can put a map pin on it (DEC-035). With
 TomTom, a click also adds a waypoint called `Where Mira Thornwood died`. A test kill's alert ends in
 ` (test)`. Answers to `/revenge` commands start with the same coral "Revenge".
 
@@ -242,8 +255,10 @@ such as `Revenge Book: listening · 3 this session` and `Kill on Sight: not load
 
 ## Not checked in game
 
+- How much of a revenge alert's title fits in the popup, in the game's own font. In the mock-up's, two long
+  names cut off the enemy's level. Chat has the whole line.
 - The game's own sizes and colours here (fonts, level colours) come from its interface source, not
   from a running game.
 - Going by that source, the settings page gives an option's label one line and about 200 of width. A
-  long label such as "Share my deaths and wanted players with my guild" may be cut short. The
+  long label such as "Show alerts as a small popup (silent, fades quickly)" may be cut short. The
   mock-up shows labels in full.

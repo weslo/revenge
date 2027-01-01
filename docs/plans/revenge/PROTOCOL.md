@@ -5,8 +5,9 @@ Battle.net friends, which use the same messages on other channels.
 
 ## Rules
 
-- **Everyone sends only their own data:** their own deaths, the Wanted marks they added, and
-  the withdrawals of those marks. A message whose subject isn't its sender is dropped, so
+- **Everyone sends only their own data:** their own deaths, the Wanted marks they added, the
+  withdrawals of those marks, and the recent killers they killed. A message whose subject isn't
+  its sender is dropped, so
   nothing travels second-hand. This is the trust rule of the plan (DEC-008, OTHER-ADDONS.md);
   Revenge Book's sync follows the same rule.
 - **Three channels, each with its own switch:**
@@ -42,6 +43,7 @@ full name and GUID (without `Player-`; empty if unknown).
 | `R` | as `K` | The same death, in an answer to a hello |
 | `M` | at, target, target GUID, class, level | You marked target Wanted at `at` |
 | `X` | at, target | You withdrew that mark at `at` |
+| `V` | at, target, target GUID, class, level, flags | You killed the target, an enemy who recently killed one of you, at `at` (#49) |
 
 - `id` is the sender's own kill id (`k12`). A death with more killers than fit in one message
   goes as several `K` (or `R`) with the same id, and the receiver merges them into one kill.
@@ -60,9 +62,22 @@ full name and GUID (without `Player-`; empty if unknown).
   - Killers judged differently go in two messages with the same id, the first killer's group first.
   - v0.2.0 to v0.7.0 accept up to four letters and ignore all but `t`, so they still take these
     messages in and merge the two into one kill.
+- `flags` in a `V`: `u` when the sender's game showed the target's level as "??". Unknown letters are
+  ignored.
 - `class` is the class file name (`ROGUE`); `level` is 1 to 100. Empty fields mean unknown.
 - An incompatible change gets a new prefix (`RVNG2`). Within `RVNG1`, new fields only go at the
   end, and unknown types are dropped.
+
+## Revenge
+
+- You send a `V` when you (or your pet) land the killing blow on an enemy player in the open world and
+  your own Revenge knows of a recent kill by them on you, a friend or a guildmate. Once per enemy, until
+  they kill one of you again. Nobody sends one for someone else's killing blow.
+- Whether it's revenge for the receiver too is theirs to judge, from the kills they know: with no recent
+  kill by that enemy, nothing shows. It shows once per sender and enemy, until that enemy's next kill.
+- The message says nothing of the sender's level. As for a death, receivers ask the game.
+- It's news, so it isn't stored, isn't in catch-up answers, and is ignored once it's 15 minutes old.
+- v0.7.0 and older drop it as an unknown type, without an error.
 
 ## Catch-up
 
@@ -100,9 +115,11 @@ and they are next online together.
   game throttles waits 2, 4, 8 … seconds; after 5 tries, or 10 minutes in the queue, it's
   dropped.
 - Nothing is sent in combat, in an instance, or while the game locks addon chat. The queue
-  waits and tries again every 30 seconds. For hellos and your own deaths, marks and withdrawals,
+  waits and tries again every 30 seconds, and as soon as you leave combat. For hellos
+  and your own deaths, marks and withdrawals,
   that wait doesn't count toward the 10 minutes, so they go once it ends; answers to other
-  players' hellos still lapse. A death of yours that's over 10 minutes old by then goes as an
+  players' hellos still lapse, and so does your revenge. A death of yours that's over 10 minutes
+  old by then goes as an
   `R`, so it's taken in without the alert for a death just now.
 - A hello that's dropped all the same counts as not said: the guild's goes again at the next
   guild update, a friend's in reply to theirs.

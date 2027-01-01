@@ -1,8 +1,8 @@
 # Revenge UI mock-up
 
-The source of the mock-up canvas, as of 2026-12-31 (id `1798767152-584d`). The boards show the
-addon as built: their wording, colours and layout come from its code (#57, #51). Where a board and the
-addon disagree, the addon is right. The values behind them are in the
+The source of the mock-up canvas, as of 2026-12-31 (id `1798769468-d1b4`). The boards show the
+addon as built: their wording, colours and layout come from its code (#57, #51, #49). Where a board and
+the addon disagree, the addon is right. The values behind them are in the
 [design system](../DESIGN-SYSTEM.md).
 
 The live canvas is a private claude.ai design artifact:
@@ -14,9 +14,10 @@ copies together, so the files here and there stay the same. These files don't re
 | Tooltip | `Main.dc.html` | The one skull line, "(5) You, Mira, Tavish, +1 more"; the same tooltip with Shift held, listing each kill; a player added by name, "Wanted by Mira"; a player who is both |
 | Nameplate mark | `Nameplates.dc.html` | The skull beside the game's own nameplate and beside a nameplate addon's plate, both left unchanged |
 | Settings | `Settings.dc.html` | Options › AddOns › Revenge, with every option, the list of recent killers and add-by-name. The controls work |
-| Alerts | `Alerts.dc.html` | The silent popup, and the chat lines for "killer nearby", "friend or guildmate killed" and your own death |
+| Alerts | `Alerts.dc.html` | The silent popup, and the chat lines for "killer nearby", "friend or guildmate killed", your own death and "someone got revenge" |
 | Map pins | `MapPins.dc.html` | Skull pins coloured for you, friends and guildmates; a pin's hover details; the right-click "Dismiss kill" menu |
 | Dishonorable kills | `Dishonorable.dc.html` | Everything that marks someone who kills a player 10 or more levels below them (#51): the red skull and crossbones on a nameplate, in the tooltip and its details, in the alerts, on the map, and in the settings list |
+| Got revenge | `GotRevenge.dc.html` | The alert when you, a guildmate or a friend kills a recent killer (#49): the popup, the chat lines, the crossed swords, its option and the sharing options, and the rules for when it shows |
 
 Some things are stand-ins: the boards use web fonts in place of the game's, a drawing of the game's
 raid-target skull, and shapes for the game world and map. All names, guilds and kills are made up.

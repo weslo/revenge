@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- When you, a friend or a guildmate kills an enemy who recently killed one of you, everyone running
+  Revenge hears about it: "Tavish Brightforge (47) got revenge on Gorvak Ashmane (41)! Gorvak has killed
+  you, Mira, Tavish, +1 more." It's a chat line and a silent popup with crossed swords. The killing blow
+  gets the credit, in the open world only, once per enemy until they kill one of you again. Others see it
+  once they have this version too.
+- New option: "When someone gets revenge on a recent killer", on by default.
+- The sharing options have shorter names, such as "Share with my guild", and their tooltips list what is
+  shared. Your revenge goes to the same people as your deaths, so switching one off stops both.
+- What you share during a fight is sent as soon as you leave combat. Before, it could take another 30
+  seconds.
 - Falling to your death, or dying to a monster, long after a fight no longer counts as a kill by
   the enemy players from that fight. Their hits stop counting once you leave combat. For as long as
   you stay in combat, everyone who hit you still counts, so being chased off a cliff does too.
