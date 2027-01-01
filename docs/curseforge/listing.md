@@ -76,16 +76,20 @@ and shares nothing. In game, Print Screen saves to `_forever_\Screenshots`; crop
 part that matters. `/revenge demo clear` removes it all afterwards.
 
 1. **Tooltip:** hover the player: "☠ (3) You, Mira, Tavish", their kills on you and on the demo's
-   two made-up players.
-2. **Details:** the same tooltip with **Shift** held: who, where and how long ago.
+   two made-up players, and a red line below it that counts the dishonorable ones. Mira's always is, as
+   she's 12 levels below your target. Yours is too if they're 10 or more above you, or "??".
+2. **Details:** the same tooltip with **Shift** held: who, where and how long ago, with the red skull
+   and crossbones on the dishonorable ones.
 3. **Wanted:** the line below it, "Wanted by Mira", a mark by the demo's made-up guildmate.
 4. **Killer nearby:** clear your target, then target the player again: the popup and its chat line.
    It shows at most once every 5 minutes per player, and the popup fades after about 4 seconds.
 5. **Friend killed:** the popup a second after `/revenge demo`, "Mira Thornwood (29) was killed
-   by …" with the zone below. Her level is 12 below your target's, in the game's grey or green. Type `/revenge demo` again for another go.
-6. **Nameplate:** the skull beside the player's nameplate.
+   by …" with the zone and "Dishonorable kill" below. Her level is 12 below your target's, in the game's
+   grey or green. Type `/revenge demo` again for another go.
+6. **Nameplate:** the red skull and crossbones beside the player's nameplate. For the usual skull,
+   switch off "Mark dishonorable kills".
 7. **World map:** open the map of the zone you're in: three skulls near you, coral for yours,
-   yellow for a guildmate's and blue for a friend's. Hover one for who and when.
+   yellow for a guildmate's (Mira's, with crossbones) and blue for a friend's. Hover one for who and when.
 8. **Settings:** Options › AddOns › Revenge, with the player in the list of recent killers.
 
 ## Description

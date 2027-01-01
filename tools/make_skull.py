@@ -1,10 +1,14 @@
-"""Draws Revenge's skull (the accepted mock-up's SVG) into RevengeTracker/Media/Skull.tga.
+"""Draws Revenge's two marks (the accepted mock-ups' SVGs) into RevengeTracker/Media/:
 
-The skull is white with dark eyes and a thin dark outline, so the game can tint it with
-SetVertexColor (coral for you, blue for friends, yellow for guildmates) and it stays
-readable on nameplates and the map. 64x64, 32-bit TGA, which WoW loads from addon folders.
+  Skull.tga       the usual skull
+  Crossbones.tga  the same skull over crossed bones, for dishonorable kills (#51)
 
-Usage: python -I tools/make_skull.py   (rewrites the file; the output is deterministic)
+Both are white with dark eyes and a thin dark outline, so the game can tint them with
+SetVertexColor (coral for you, blue for friends, yellow for guildmates, red for a
+dishonorable kill) and they stay readable on nameplates and the map. 64x64, 32-bit TGA,
+which WoW loads from addon folders.
+
+Usage: python -I tools/make_skull.py   (rewrites the files; the output is deterministic)
 """
 
 from __future__ import annotations
@@ -14,12 +18,23 @@ import struct
 from pathlib import Path
 
 SIZE = 64          # pixels
-VIEW = 16.0        # the SVG's viewBox is 0 0 16 16
+VIEW = 16.0        # the skull's viewBox is 0 0 16 16
 SAMPLES = 4        # supersampling per axis
 OUTLINE = 0.45     # outline width, in viewBox units
 EYES = [(5.8, 7.0, 1.3), (10.2, 7.0, 1.3)]
 EYE_SHADE = 0.13   # eyes are near-black (#222a31 in the mock-up)
-OUT = Path(__file__).resolve().parent.parent / "RevengeTracker" / "Media" / "Skull.tga"
+OUTLINE_ALPHA = 0.85
+
+# The crossbones' viewBox is 0 0 20 20: bones from corner to corner, a knob at each end,
+# and the skull on top, at the size it has on its own when the mark is drawn 20/16 as big.
+BONES_VIEW = 20.0
+BONES_SKULL_AT = (2.0, 2.6)
+BONES = [((3.4, 4.2), (16.6, 15.8)), ((16.6, 4.2), (3.4, 15.8))]
+KNOBS = [(2.6, 3.4), (17.4, 3.4), (2.6, 16.6), (17.4, 16.6)]
+BONE_RADIUS, KNOB_RADIUS = 1.1, 1.7
+BONE_EDGE, KNOB_EDGE = 0.7, 0.6   # outline width around each
+
+MEDIA = Path(__file__).resolve().parent.parent / "RevengeTracker" / "Media"
 
 
 def skull_outline() -> list[tuple[float, float]]:
@@ -65,19 +80,47 @@ def inside(poly, x, y) -> bool:
     return hit
 
 
+def segment_distance(a, b, x, y) -> float:
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    length = dx * dx + dy * dy
+    t = 0.0 if length == 0 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / length))
+    return math.hypot(x - (ax + t * dx), y - (ay + t * dy))
+
+
 def edge_distance(poly, x, y) -> float:
-    best = math.inf
-    for i in range(len(poly)):
-        ax, ay = poly[i - 1]
-        bx, by = poly[i]
-        dx, dy = bx - ax, by - ay
-        length = dx * dx + dy * dy
-        t = 0.0 if length == 0 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / length))
-        best = min(best, math.hypot(x - (ax + t * dx), y - (ay + t * dy)))
-    return best
+    return min(segment_distance(poly[i - 1], poly[i], x, y) for i in range(len(poly)))
 
 
-def render() -> bytes:
+# Each mark is a function from a point to (shade, alpha): shade 1 takes the tint, 0 is black.
+def skull_at(poly, x, y) -> tuple[float, float]:
+    if inside(poly, x, y):
+        eye = any(math.hypot(x - ex, y - ey) <= r for ex, ey, r in EYES)
+        return (EYE_SHADE if eye else 1.0), 1.0
+    if edge_distance(poly, x, y) <= OUTLINE:
+        return 0.0, OUTLINE_ALPHA
+    return 0.0, 0.0
+
+
+def bones_at(x, y) -> tuple[float, float]:
+    # How far outside the bones' shape the point is, in outline widths: 0 or less is inside.
+    out = min(min(segment_distance(a, b, x, y) - BONE_RADIUS for a, b in BONES) / BONE_EDGE,
+              min(math.hypot(x - kx, y - ky) - KNOB_RADIUS for kx, ky in KNOBS) / KNOB_EDGE)
+    if out <= 0:
+        return 1.0, 1.0
+    return 0.0, OUTLINE_ALPHA if out <= 1 else 0.0
+
+
+def crossbones_at(poly, x, y) -> tuple[float, float]:
+    shade, alpha = skull_at(poly, x - BONES_SKULL_AT[0], y - BONES_SKULL_AT[1])
+    if alpha == 1.0:
+        return shade, alpha
+    under_shade, under_alpha = bones_at(x, y)     # the skull's outline lies over the bones
+    total = alpha + under_alpha * (1 - alpha)
+    return (shade * alpha + under_shade * under_alpha * (1 - alpha)) / total if total else 0.0, total
+
+
+def render(mark, view) -> bytes:
     poly = skull_outline()
     pixels = bytearray()
     for row in range(SIZE):
@@ -85,15 +128,11 @@ def render() -> bytes:
             shade_sum = alpha_sum = 0.0
             for sy in range(SAMPLES):
                 for sx in range(SAMPLES):
-                    x = (col + (sx + 0.5) / SAMPLES) * VIEW / SIZE
-                    y = (row + (sy + 0.5) / SAMPLES) * VIEW / SIZE
-                    if inside(poly, x, y):
-                        eye = any(math.hypot(x - ex, y - ey) <= r for ex, ey, r in EYES)
-                        shade_sum += EYE_SHADE if eye else 1.0
-                        alpha_sum += 1.0
-                    elif edge_distance(poly, x, y) <= OUTLINE:
-                        shade_sum += 0.0     # outline: black
-                        alpha_sum += 0.85
+                    x = (col + (sx + 0.5) / SAMPLES) * view / SIZE
+                    y = (row + (sy + 0.5) / SAMPLES) * view / SIZE
+                    shade, alpha = mark(poly, x, y)
+                    shade_sum += shade * alpha
+                    alpha_sum += alpha
             n = SAMPLES * SAMPLES
             alpha = alpha_sum / n
             shade = shade_sum / alpha_sum if alpha_sum else 0.0
@@ -102,12 +141,18 @@ def render() -> bytes:
     return bytes(pixels)
 
 
-def main() -> None:
+def write(name, mark, view) -> None:
     # Uncompressed true-colour TGA, 32 bits, 8 alpha bits, origin top-left.
     header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, SIZE, SIZE, 32, 0x28)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_bytes(header + render())
-    print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")
+    out = MEDIA / name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(header + render(mark, view))
+    print(f"wrote {out} ({out.stat().st_size} bytes)")
+
+
+def main() -> None:
+    write("Skull.tga", skull_at, VIEW)
+    write("Crossbones.tga", crossbones_at, BONES_VIEW)
 
 
 if __name__ == "__main__":

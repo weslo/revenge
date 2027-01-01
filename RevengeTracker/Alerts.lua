@@ -7,12 +7,13 @@
 -- Each shows as the small popup (Popup.lua) and/or a chat line. The sound is for the
 -- killer-nearby chat line and can be switched off. Your own death to enemy players is a
 -- chat line only, naming them all. A death's chat line ends with a [Show on map] link to
--- where it happened, when it has a position (MapLink.lua).
+-- where it happened, when it has a position (MapLink.lua). A dishonorable kill says so and
+-- marks who did it; a killer with any shows up with the mark and how many (Dishonor.lua).
 local _, ns = ...
 
 local Alerts = ns.RegisterModule("Alerts", {})
 local L = ns.L
-local Identity, Store = ns.Identity, ns.Store
+local Identity, Store, Dishonor = ns.Identity, ns.Store, ns.Dishonor
 local Try = ns.Try
 
 local NEARBY_COOLDOWN = 300
@@ -27,11 +28,12 @@ local yourDeath                 -- the kill you're dead from, until you're alive
 
 local function Setting(key) return Store.Setting(key) == true end
 
--- Shows an alert; returns how it showed ("popup, chat, sound"), for the diagnostic log.
-local function Show(title, detail, chat, sound)
+-- Shows an alert, with the dishonorable mark as the popup's icon or the usual skull.
+-- Returns how it showed ("popup, chat, sound"), for the diagnostic log.
+local function Show(title, detail, chat, sound, dishonorable)
     local how = {}
     if Setting("alertPopup") and ns.Popup then
-        how[#how + 1] = ns.Try(ns.Popup.Show, title, detail) and "popup" or "popup failed"
+        how[#how + 1] = ns.Try(ns.Popup.Show, title, detail, dishonorable) and "popup" or "popup failed"
     end
     if Setting("alertChat") then
         ns.Print(chat)
@@ -81,13 +83,14 @@ function Alerts.Seen(identity)
     local id = identity.guid or identity.key
     local now = ns.Now()
     if not id or (lastNearby[id] and now - lastNearby[id] < NEARBY_COOLDOWN) then return false end
-    -- What they have against them: "(5) You, Mira, +1 more", "Wanted by Mira", or both.
-    local summary = ns.Tooltip.Summary(identity, now, true)
+    -- What they have against them: "(5) You, Mira, +1 more · 2 dishonorable · Wanted by Mira".
+    local summary, dishonorable = ns.Tooltip.Summary(identity, now, true)
     if not summary then return false end
     lastNearby[id] = now
     local name = Identity.NameText(identity)
-    local how = Show(L.ALERT_NEARBY:format(name), summary, L.ALERT_NEARBY_CHAT:format(name, summary), true)
-    ns.Log("alert", "nearby: %s: %s (%s)", Identity.LogName(identity), ns.Tooltip.Summary(identity, now), how)
+    local how = Show(L.ALERT_NEARBY:format(name), summary, L.ALERT_NEARBY_CHAT:format(name, summary), true,
+        dishonorable > 0)
+    ns.Log("alert", "nearby: %s: %s (%s)", Identity.LogName(identity), (ns.Tooltip.Summary(identity, now)), how)
     return true
 end
 
@@ -99,21 +102,27 @@ local function WithMapLink(chat, kill)
     return chat, false
 end
 
+-- "You were killed by Gorvak Ashmane (55)." and, when it was, " Dishonorable kill."
+local function WithVerdict(chat, kill)
+    if not Dishonor.Any(kill) then return chat end
+    return chat .. " " .. Dishonor.InColor(L.DISHONORABLE_KILL) .. "."
+end
+
 -- You just died to enemy players (Deaths.lua): one chat line naming them all, and no popup
 -- or sound, since you know. `news` is false when this death was already recorded.
 function Alerts.OwnDeath(kill, news)
     yourDeath = kill
     if not news then return end
     local killers, zone = Identity.KillersText(kill.killers, MAX_KILLER_NAMES), kill.zone
-    local chat, linked = WithMapLink(zone and L.ALERT_YOU_KILLED_CHAT_ZONE:format(killers, zone)
-        or L.ALERT_YOU_KILLED_CHAT:format(killers), kill)
+    local chat, linked = WithMapLink(WithVerdict(zone and L.ALERT_YOU_KILLED_CHAT_ZONE:format(killers, zone)
+        or L.ALERT_YOU_KILLED_CHAT:format(killers), kill), kill)
     local how = "not shown: chat is off"
     if Setting("alertChat") then
         ns.Print(chat)
         how = linked and "chat with a map link" or "chat"
     end
-    ns.Log("alert", "your death: by %s in %s (%s)",
-        Identity.KillersText(kill.killers, MAX_KILLER_NAMES, true), zone or "?", how)
+    ns.Log("alert", "your death: by %s%s in %s (%s)",
+        Identity.KillersText(kill.killers, MAX_KILLER_NAMES, true), Dishonor.LogText(kill.killers), zone or "?", how)
 end
 
 -- A friend's or guildmate's death just arrived (Share.lua), as stored after the merge.
@@ -124,22 +133,21 @@ function Alerts.FriendKilled(kill)
     ns.After(KILLED_DELAY, function()
         local victim = Identity.VictimText(kill)
         local killers = Identity.KillersText(kill.killers, MAX_KILLER_NAMES)
-        local zone = kill.zone
+        local zone, dishonorable = kill.zone, Dishonor.Any(kill)
         -- A test kill says so; the demo's (Demo.lua) is staged for a screenshot, so it doesn't.
         local test = kill.test and not kill.demo and L.ALERT_TEST or ""
         local title = L.ALERT_KILLED:format(victim, killers) .. test
-        local chat
-        if zone then
-            chat = L.ALERT_KILLED_CHAT_ZONE:format(victim, killers, zone) .. test
-        else
-            chat = L.ALERT_KILLED_CHAT:format(victim, killers) .. test
+        local chat, linked = WithMapLink(WithVerdict(zone and L.ALERT_KILLED_CHAT_ZONE:format(victim, killers, zone)
+            or L.ALERT_KILLED_CHAT:format(victim, killers), kill) .. test, kill)
+        -- Below the title: "Duskwood · Dishonorable kill", or what there is of it.
+        local detail = zone
+        if dishonorable then
+            detail = (zone and zone .. " · " or "") .. Dishonor.InColor(L.DISHONORABLE_KILL)
         end
-        local linked
-        chat, linked = WithMapLink(chat, kill)
-        local how = Show(title, zone, chat, false)
+        local how = Show(title, detail, chat, false, dishonorable)
         if linked then how = how:gsub("chat", "chat with a map link", 1) end
-        ns.Log("alert", "killed: %s by %s in %s%s (%s)", Identity.LogName(kill.victim),
-            Identity.KillersText(kill.killers, MAX_KILLER_NAMES, true), zone or "?",
+        ns.Log("alert", "killed: %s by %s%s in %s%s (%s)", Identity.LogName(kill.victim),
+            Identity.KillersText(kill.killers, MAX_KILLER_NAMES, true), Dishonor.LogText(kill.killers), zone or "?",
             kill.demo and ", the demo" or kill.test and ", a test" or "", how)
     end)
 end

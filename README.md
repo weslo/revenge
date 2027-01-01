@@ -5,8 +5,9 @@ enemy player, it shows whether they recently killed you, a friend or a guildmate
 get your revenge.
 
 **Status:** early development. It tracks your deaths and shares them with guildmates and friends who
-run Revenge, marks recent killers on their tooltip and nameplate and on the world map, and alerts
-you when one comes into view or a friend is killed. It can also use what guildmates and friends share
+run Revenge, marks recent killers on their tooltip and nameplate and on the world map, with a red skull
+and crossbones for those who kill players far below their level, and alerts you when one comes into
+view or a friend is killed. It can also use what guildmates and friends share
 through Revenge Book, Grudgekeeper and HeadHunter, and your Kill on Sight list. What's in each version:
 [changelog](CHANGELOG.md).
 
@@ -45,8 +46,8 @@ CurseForge app can install and update it too.
   `/revenge test share` also sends it to guildmates running Revenge, and `/revenge test clear` removes
   test kills. `/revenge demo` stages every CurseForge screenshot on your target, for one player alone
   and never shared: kills by them on you and two made-up players (Mira, a guildmate, and Tavish, a
-  friend), a Wanted mark by Mira, the alert for Mira's death, and a skull near you on the map in each
-  colour. `/revenge demo clear` removes it, and so does `/revenge test clear`.
+  friend), a Wanted mark by Mira, the alert for Mira's death (a dishonorable kill, as she's 12 levels
+  below your target), and a skull near you on the map in each colour. `/revenge demo clear` removes it, and so does `/revenge test clear`.
   `/revenge others` says what other addons' data is in use (`on`/`off` switches it).
   `/revenge log on` keeps a diagnostic log in saved data (`off`, `clear`), and `/revenge debug` toggles
   debug lines in chat.

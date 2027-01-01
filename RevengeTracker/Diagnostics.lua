@@ -136,10 +136,10 @@ local function SessionLines()
     ns.Log("session", "Revenge %s, client %s (%s); %s, level %s, %s; in a guild: %s; stored: %d deaths (%d from Revenge), %d Wanted marks",
         ns.VERSION, version, build, me and me.name, Try(UnitLevel, "player"), me and me.faction,
         Try(IsInGuild) and "yes" or "no", Count(ns.Store.AllKills()), own, Count(ns.Store.AllWanted()))
-    ns.Log("session", "switches: sharing guild %s, friends %s, Battle.net %s; alerts nearby %s, killed %s, popup %s, chat %s, sound %s; skulls %s, map pins %s; expiry %s days",
+    ns.Log("session", "switches: sharing guild %s, friends %s, Battle.net %s; alerts nearby %s, killed %s, popup %s, chat %s, sound %s; skulls %s, map pins %s, dishonorable marks %s; expiry %s days",
         Switch("shareGuild"), Switch("shareFriends"), Switch("shareBattleNet"), Switch("alertNearby"),
         Switch("alertFriendKilled"), Switch("alertPopup"), Switch("alertChat"), Switch("alertSound"),
-        Switch("nameplates"), Switch("mapPins"), ns.Store.Setting("expiryDays"))
+        Switch("nameplates"), Switch("mapPins"), Switch("markDishonorable"), ns.Store.Setting("expiryDays"))
     ns.Log("session", "other addons %s: Revenge Book %s, Grudgekeeper %s, HeadHunter %s, Kill on Sight %s",
         Switch("otherAddons"), Switch("otherRevengeBook"), Switch("otherGrudgekeeper"), Switch("otherHeadHunter"),
         Switch("otherKillOnSight"))

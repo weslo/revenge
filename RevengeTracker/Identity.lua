@@ -2,7 +2,8 @@
 --
 -- An identity is { name = "First Last", key = "first last", guid = "Player-...",
 --   class = "ROGUE", level = 41, guild = "Bloodfang Raiders", faction = "Horde",
---   partial = true when only the first name is known }.
+--   partial = true when only the first name is known,
+--   levelHidden = true on a unit right now whose level the game shows you as "??" }.
 --
 -- Forever's death recap gives only an enemy's first name, so full names come from
 -- the cache, filled from nameplates, the target and the mouseover.
@@ -61,7 +62,8 @@ function Identity.FromUnit(unit)
     if not identity then return nil end
     local _, classFile = Try(UnitClass, unit)
     identity.class = AccessibleString(classFile)
-    identity.level = ValidLevel(Try(UnitLevel, unit))
+    local level = AccessibleNumber(Try(UnitLevel, unit))
+    identity.level, identity.levelHidden = ValidLevel(level), level == -1 or nil
     identity.guild = AccessibleString(Try(GetGuildInfo, unit))
     identity.faction = AccessibleString(Try(UnitFactionGroup, unit))
     return identity
@@ -129,9 +131,11 @@ function Identity.FindByName(key)
     end
 end
 
+-- Leaves out levelHidden: it's about you and them right now, not for keeping.
 function Identity.Copy(identity)
     local copy = {}
     for field, value in pairs(identity) do copy[field] = value end
+    copy.levelHidden = nil
     return copy
 end
 
@@ -326,13 +330,21 @@ end
 
 local function WithLevel(text, level, levelCode)
     if not level then return text end
-    return ns.L.NAME_LEVEL:format(text, Wrap(levelCode, tostring(level)))
+    return ns.L.NAME_LEVEL:format(text, Wrap(levelCode, level))
+end
+
+-- "60", "??" when the game hid it, or nil when it isn't known. A killer with no level who
+-- was judged far above their victim (Dishonor.lua) was a "??" to them.
+function Identity.LevelText(identity)
+    if identity.level then return tostring(identity.level) end
+    if identity.levelHidden or identity.dishonorable then return ns.L.LEVEL_HIDDEN end
+    return nil
 end
 
 -- "Gorvak Ashmane (60)": the name in class colour and the level, when known, in the
 -- line's own colour.
 function Identity.NameText(identity)
-    return WithLevel(Identity.InClassColor(identity, identity.name or "?"), identity.level)
+    return WithLevel(Identity.InClassColor(identity, identity.name or "?"), Identity.LevelText(identity))
 end
 
 -- The first name in class colour, as in "(5) You, Mira, Tavish".
@@ -356,20 +368,26 @@ function Identity.VictimText(kill)
     local victim = kill.victim
     local levelCode = Identity.LevelColorCode(Identity.TopLevel(kill.killers), victim.level)
     local name = Identity.IsSelf(victim) and ns.L.YOU or Identity.InClassColor(victim, victim.name or "?")
-    return WithLevel(name, victim.level, levelCode)
+    return WithLevel(name, victim.level and tostring(victim.level), levelCode)
 end
 
 -- For the diagnostic log: "Gorvak Ashmane (60)", or the name alone. No colour codes.
 function Identity.LogName(identity)
-    return WithLevel(identity.name or "?", identity.level)
+    return WithLevel(identity.name or "?", Identity.LevelText(identity))
 end
 
--- "Gorvak Ashmane (60), Brakka Stonefist, +2 more": the first `max` killers, then how many
--- more. `plain` leaves out the colour codes, for the diagnostic log.
+-- "Gorvak Ashmane (60), Brakka Stonefist, +2 more": a kill's first `max` killers, then how
+-- many more, with the mark before each one it's a dishonorable kill for. `plain` leaves
+-- out the mark and the colour codes, for the diagnostic log.
 function Identity.KillersText(killers, max, plain)
     local names = {}
     for i = 1, math.min(#killers, max) do
-        names[i] = plain and Identity.LogName(killers[i]) or Identity.NameText(killers[i])
+        if plain then
+            names[i] = Identity.LogName(killers[i])
+        else
+            local mark = ns.Dishonor.Marked(killers[i]) and ns.Dishonor.ICON or ""
+            names[i] = mark .. Identity.NameText(killers[i])
+        end
     end
     local text = table.concat(names, ns.L.LIST_AND)
     if #killers > max then text = text .. ns.L.LIST_AND .. ns.L.MORE:format(#killers - max) end

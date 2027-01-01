@@ -22,9 +22,12 @@ end
 local function Hover(unit)
     Mock.units.target = unit or GORVAK_UNIT
     local lines = {}
-    for i, line in ipairs(Mock.Hover("target")) do lines[i] = Plain(Strip(line)) end
+    for i, line in ipairs(Mock.Hover("target")) do lines[i] = Plain(Strip(NoMark(line, "[x] "))) end
     return table.concat(lines, " / ")
 end
+
+-- The tooltip it stages: Mira is 12 levels below her killer.
+local STAGED = "(3) You, Mira, Tavish / [x] 1 dishonorable kill / Wanted by Mira"
 
 local function ShownPopups(ns)
     local out = {}
@@ -73,9 +76,9 @@ test("/revenge demo stages your target's tooltip: three kills, the details and a
     Demo()
     eq(table.concat(Lines(), " / "),
        "Demo staged on Gorvak Ashmane, for screenshots. Nothing is shared. /revenge demo clear removes it.")
-    eq(Hover(), "(3) You, Mira, Tavish / Wanted by Mira")
+    eq(Hover(), STAGED)
     Mock.keys.shift = true
-    eq(Hover(), "(3) You, Mira, Tavish / Mira Thornwood (29) · Duskwood · 1m ago / You (40) · Duskwood · 25m ago"
+    eq(Hover(), "(3) You, Mira, Tavish / [x] 1 dishonorable kill / [x] Mira Thornwood (29) · Duskwood · 1m ago / You (40) · Duskwood · 25m ago"
                .. " / Tavish Reed (40) · Duskwood · 3h ago / Wanted by Mira")
     eq(count(RevengeTrackerDB.kills), 3)
     eq(count(RevengeTrackerDB.wanted), 1)
@@ -119,23 +122,25 @@ test("near a map's edge, the demo's skulls stay on the map", function()
     end
 end)
 
+local MARK = "|TInterface\\AddOns\\RevengeTracker\\Media\\Crossbones:0:0:0:0:64:64:0:64:0:64:255:69:69|t "
+
 test("the demo's death alert shows once, as a real one would, without (test)", function()
     local ns = LoadAddon({ settings = { diagnosticLog = true } })
     Demo()
     Lines()
     Mock.Advance(1)
-    eq(table.concat(Lines(), " / "), "|cffffffffMira Thornwood|r (|cff80808029|r) was killed by |cfffff569Gorvak Ashmane|r (41) in Duskwood."
-       .. " |cffffff00|Hworldmap:1431:3750:6400|h[Show on map]|h|r", "with the link to her skull")
+    eq(table.concat(Lines(), " / "), "|cffffffffMira Thornwood|r (|cff80808029|r) was killed by " .. MARK .. "|cfffff569Gorvak Ashmane|r (41) in Duskwood."
+       .. " |cffff4545Dishonorable kill|r. |cffffff00|Hworldmap:1431:3750:6400|h[Show on map]|h|r", "with the link to her skull")
     local popups = ShownPopups(ns)
     eq(#popups, 1)
-    eq(popups[1].title.text, "|cffffffffMira Thornwood|r (|cff80808029|r) was killed by |cfffff569Gorvak Ashmane|r (41)",
+    eq(popups[1].title.text, "|cffffffffMira Thornwood|r (|cff80808029|r) was killed by " .. MARK .. "|cfffff569Gorvak Ashmane|r (41)",
        "a priest, in white; 12 levels below her killer is grey at a green range of 8")
-    eq(popups[1].detail.text, "Duskwood")
+    eq(popups[1].detail.text, "Duskwood · |cffff4545Dishonorable kill|r")
     Mock.Advance(30)
     eq(#Lines(), 0, "once")
     local log = table.concat(RevengeTrackerDB.log, "\n")
     ok(log:find("demo staged on Gorvak Ashmane, in Duskwood (with map skulls)", 1, true), "the staging is logged")
-    ok(log:find("killed: Mira Thornwood (29) by Gorvak Ashmane (41) in Duskwood, the demo (popup, chat with a map link)", 1, true),
+    ok(log:find("killed: Mira Thornwood (29) by Gorvak Ashmane (41), dishonorable for Gorvak Ashmane in Duskwood, the demo (popup, chat with a map link)", 1, true),
        "the alert's line says it was the demo")
 end)
 
@@ -147,8 +152,8 @@ test("the demo puts the skull on their nameplate, and re-targeting them alerts",
     ok(Skull(ns), "the skull, at once")
     Lines()
     Mock.Fire("PLAYER_TARGET_CHANGED")
-    eq(Plain(table.concat(Lines(), " / ")), "Gorvak Ashmane (41) is nearby: (3) You, Mira, Tavish · Wanted by Mira.")
-    eq(Plain(ns.List.Describe(ns.List.Rows()[1]).what), "(3) You, Mira, Tavish · Wanted by Mira", "the settings list too")
+    eq(Plain(table.concat(Lines(), " / ")), "Gorvak Ashmane (41) is nearby: (3) You, Mira, Tavish · 1 dishonorable · Wanted by Mira.")
+    eq(Plain(ns.List.Describe(ns.List.Rows()[1]).what), "(3) You, Mira, Tavish · 1 dishonorable · Wanted by Mira", "the settings list too")
 end)
 
 test("nothing of the demo is shared, live or in a catch-up answer", function()
@@ -181,7 +186,7 @@ test("running the demo again replaces it, also on another target", function()
     eq(count(RevengeTrackerDB.kills), 3)
     eq(count(RevengeTrackerDB.wanted), 1)
     eq(Hover(GORVAK_UNIT), "", "the first target has nothing left")
-    eq(Hover(DARROK_UNIT), "(3) You, Mira, Tavish / Wanted by Mira")
+    eq(Hover(DARROK_UNIT), STAGED)
 end)
 
 test("the demo and real data never merge, so clearing the demo leaves real data as it was", function()
@@ -279,7 +284,7 @@ test("the demo needs another player as your target, and says when your map can't
     eq(Lines()[2], "Your position can't be read here, so the map has no demo skulls.")
     eq(count(RevengeTrackerDB.kills), 3, "the rest is staged")
     eq(#Mock.ShowMap(1431), 0)
-    eq(Hover(), "(3) You, Mira, Tavish / Wanted by Mira")
+    eq(Hover(), STAGED)
 end)
 
 test("the help lists the demo, and only a demo player's own group hint counts", function()

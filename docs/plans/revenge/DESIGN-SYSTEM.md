@@ -5,7 +5,7 @@ file it lives in is named beside it. If the two ever disagree, the code is right
 updating. The [mock-ups](mockup/README.md) show the same things drawn together.
 
 Revenge keeps the game's own look: its fonts, tooltips, settings controls and menus, with no skin of
-its own. What it adds is small: one icon, one popup and a handful of colours.
+its own. What it adds is small: two icons, one popup and a handful of colours.
 
 Sizes are in the game's UI units, which grow and shrink with the player's UI scale.
 
@@ -24,6 +24,7 @@ Sizes are in the game's UI units, which grow and shrink with the player's UI sca
 | Light grey | `#c9cfd6` | `0.79, 0.81, 0.84` | The tooltip's detail lines; the other addons' status lines | `Tooltip.lua`, `OthersPanel.lua` |
 | Mid grey | `#999999` | `0.6, 0.6, 0.6` | "Right-click to dismiss" on a map pin | `GREY`, `MapPins.lua` |
 | Dark grey | `#888888` | `\|cff888888` | "via Revenge Book"; "Revenge debug:" in chat | `Tooltip.lua`, `Core.lua` |
+| Bright red | `#ff4545` | `1, 0.271, 0.271` | Dishonorable kills: the skull and crossbones, except on the map, and the words | `ns.Colors.dishonorable`, `Core.lua` |
 | Green | `#8ce68c` | `0.55, 0.9, 0.55` | The list's message when adding or removing worked | `OK_R, OK_G, OK_B`, `ListPanel.lua` |
 | Red | `#ff7366` | `1, 0.45, 0.4` | The list's message when it didn't | `BAD_R, BAD_G, BAD_B`, `ListPanel.lua` |
 | Link yellow | `#ffff00` | `\|cffffff00` | [Show on map] | `MapLink.lua` |
@@ -72,7 +73,25 @@ outline; change the script and run it again rather than editing the image.
 | Popup | 24×24 | Coral | `Popup.lua` |
 | World map | 20×20 at 0.8 of its size, the same at any zoom | Whose death it was: coral, blue or pale yellow. No disc or ring behind it | `Templates.xml`, `MapPins.lua` |
 
-**The tooltip uses the game's skull instead**: the raid-target icon (`UI-RaidTargetingIcon_8`), as
+### The skull and crossbones
+
+A dishonorable kill, by someone 10 or more levels above their victim (#51, DEC-041), has its own mark:
+`Media/Crossbones.tga`, the same skull over two crossed bones, made the same way by the same script. It
+takes the skull's place, and is drawn 20/16 as large around the same centre, so the skull in it stays
+the same size (`SCALE`, `Dishonor.lua`).
+
+| Where | Size | Colour | When |
+|---|---|---|---|
+| Nameplate | 20×20 | Bright red | The player has at least one recent dishonorable kill |
+| Popup | 30×30 | Bright red | Nearby: as on the nameplate. Killed: that kill was dishonorable |
+| World map | 25×25 at 0.8 of its size | Whose death it was, as the skull | That kill was dishonorable |
+| In a line of text, before a name or a kill | As high as the text | Bright red | See [Counts](#counts-wanted-and-times) |
+
+With "Mark dishonorable kills" off, none of this shows, and the usual skull is used.
+
+### In tooltips
+
+**The tooltip uses the game's skull for its own lines**: the raid-target icon (`UI-RaidTargetingIcon_8`), as
 high as the text and in its own colours (`SKULL`, `Tooltip.lua`).
 
 ## Text
@@ -100,9 +119,11 @@ Tooltip and menu lines have the game's tooltip and menu fonts, and chat lines ha
 | A killer, or anyone by full name | `Gorvak Ashmane (41)`, the level in the line's colour | Alerts, map pin |
 | A death's victim | `Mira Thornwood (34)`, the level in its level colour | Alerts, the tooltip's details, map pin |
 | You, as a victim | `You (40)`, the level in its level colour | The tooltip's details, map pin |
+| A killer whose level the game hid ("??", 10 or more above you) | `Vexx Bladewind (??)` | Alerts, map pin |
+| A killer, in a dishonorable kill | The red crossbones, then the name: `☠ Vexx Bladewind (??)` | Alerts, map pin |
 | Level not known | The name alone, never a guess | Everywhere |
 | In a count or "Wanted by" | First name only, no level: `Mira` | Tooltip, alerts, list |
-| In the settings list | `Gorvak Ashmane`, with `Level 41 Rogue` under it; `Level 41` or `Rogue` when only that is known; `Not seen yet` when neither is | List |
+| In the settings list | `Gorvak Ashmane`, with `Level 41 Rogue` under it; `Level 41` or `Rogue` when only that is known; `Level ?? Rogue` when they were only ever a "??"; `Not seen yet` when nothing is. The red crossbones come before the name of anyone with a dishonorable kill | List |
 
 With a kill, a level is the one they had when it happened (DEC-037).
 
@@ -112,9 +133,12 @@ With a kill, a level is the one they had when it happened (DEC-037).
 |---|---|---|
 | Recent kills | `(5) You, Mira, Tavish, +1 more` | The number counts kills, the names are the people killed. You first, then newest first, up to 3 names |
 | Added by name | `Wanted by you, Mira` | Who added them. The same order and limit |
-| Both | `(1) Tavish · Wanted by you` | One line in alerts and the list; two lines in the tooltip |
+| Dishonorable kills | `(3) You, Mira, Tavish · 2 dishonorable`, the last part in bright red | Alerts and the list. Left out when there are none |
+| | `2 dishonorable kills`, `1 dishonorable kill` | The tooltip's own line, in bright red after the red crossbones |
+| One dishonorable kill | `Dishonorable kill`, in bright red | After the place in an alert; its own line on a map pin |
+| Both kills and "Wanted" | `(1) Tavish · Wanted by you` | One line in alerts and the list; separate lines in the tooltip |
 | Several killers | `Ruskar Redtusk (44), Gorvak Ashmane (41)` | Up to 3, then `, +2 more` |
-| A kill in the tooltip's details | `You (40) · Hillsbrad Foothills · 2h ago` | Newest first, up to 5, then `+2 more` on its own line |
+| A kill in the tooltip's details | `You (40) · Hillsbrad Foothills · 2h ago` | Newest first, up to 5, then `+2 more` on its own line. If any was dishonorable, those start with the red crossbones and the others with a blank as wide |
 | Known only from another addon | `…4d ago  via Revenge Book` | Two spaces, then dark grey |
 | Times | `5m ago`, `2h ago`, `3d ago` | Rounded down, and never less than `1m ago` |
 | Lengths of time | `1 day`, `7 days` | Settings |
@@ -130,10 +154,11 @@ Commas separate people, and ` · ` separates different kinds of thing. All the w
 Revenge adds lines to the end of the game's own player tooltip (`Tooltip.lua`):
 
 1. The game's skull and the recent kills, in coral.
-2. With the details key held (Shift, unless changed), one light grey line per kill.
-3. The game's skull and "Wanted by …", in coral.
+2. If any of them were dishonorable, the red crossbones and how many, in bright red.
+3. With the details key held (Shift, unless changed), one light grey line per kill.
+4. The game's skull and "Wanted by …", in coral.
 
-Either of 1 and 3 can be there without the other.
+1 to 3 and 4 can each be there without the other.
 
 ### Popup
 
@@ -145,12 +170,12 @@ Either of 1 and 3 can be there without the other.
 | Place | Centred, the first one 150 below the top of the screen, 6 between them |
 | How many | 3. A fourth takes the place of the oldest |
 | Time | 4 seconds, then fades over 0.8. A click fades it over 0.15 |
-| Inside | Skull 10 from the left. Text 10 to the right of it and 10 from the right edge, 3 between its two lines. Each is one line, cut short if it's too long |
+| Inside | Skull or crossbones centred 22 from the left. Text 44 from the left and 10 from the right edge, 3 between its two lines. Each is one line, cut short if it's too long |
 
 | Alert | First line, in coral | Second line, in white |
 |---|---|---|
-| Killer nearby | `Gorvak Ashmane (41) is nearby` | The count, "Wanted by …" or both |
-| Friend or guildmate killed | `Mira Thornwood (34) was killed by Velka Duskmantle (40)` | The zone |
+| Killer nearby | `Gorvak Ashmane (41) is nearby` | The count, how many were dishonorable, "Wanted by …", or what there is of them |
+| Friend or guildmate killed | `Mira Thornwood (34) was killed by Velka Duskmantle (40)` | The zone; `Duskwood · Dishonorable kill` if it was |
 
 ### Chat
 
@@ -163,19 +188,24 @@ the link (`ns.Print` in `Core.lua`, `Alerts.lua`).
 | Friend or guildmate killed | `Revenge: Mira Thornwood (34) was killed by Velka Duskmantle (40) in Duskwood. [Show on map]` | None |
 | Your own death | `Revenge: You were killed by Gorvak Ashmane (41), Shazra Vex (39) in Hillsbrad Foothills. [Show on map]` | None, and no popup |
 
+A dishonorable kill's line says `Dishonorable kill.` in bright red after the place, before the link:
+`Revenge: Mira Thornwood (34) was killed by ☠ Vexx Bladewind (??) in Duskwood. Dishonorable kill. [Show on map]`.
+
 The link is there only when the place is known and the game can put a map pin on it (DEC-035). With
 TomTom, a click also adds a waypoint called `Where Mira Thornwood died`. A test kill's alert ends in
 ` (test)`. Answers to `/revenge` commands start with the same coral "Revenge".
 
 ### Map pin
 
-The skull, in the colour of whose death it was. At most 100 show at once (`MapPins.lua`).
+The skull, or the crossbones for a dishonorable kill, in the colour of whose death it was. At most 100
+show at once (`MapPins.lua`).
 
-- **Hover:** the game's tooltip, with four lines.
+- **Hover:** the game's tooltip, with four or five lines.
   1. The victim and their level. Without a class, the name is in the pin's colour.
   2. `Killed by Velka Duskmantle (40)`, in white.
   3. `Mage · 1d ago`, in white. With several killers, or one whose class isn't known, only the time.
-  4. `Right-click to dismiss`, in mid grey.
+  4. `Dishonorable kill`, in bright red, only if it was.
+  5. `Right-click to dismiss`, in mid grey.
 - **Right-click:** the game's own menu (`MenuUtil`), with the victim as its title, then
   `Dismiss kill` and `Cancel`.
 

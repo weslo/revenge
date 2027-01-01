@@ -70,6 +70,13 @@ function Plain(text)
     return (tostring(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
 end
 
+-- A line without the dishonorable mark and the blank that lines others up with it; `mark`
+-- (if given) stands in for the mark.
+function NoMark(text, mark)
+    text = text:gsub("|TInterface\\AddOns\\RevengeTracker\\Media\\Crossbones:0:0:0:0:64:64:0:64:0:64:255:69:69|t ", mark or "")
+    return (text:gsub("|TInterface\\AddOns\\RevengeTracker\\Media\\Crossbones:[^|]*|t ", ""))
+end
+
 function ok(value, label)
     if not value then error((label or "expected a true value") .. ", got " .. Show(value), 2) end
 end
@@ -81,7 +88,7 @@ function count(t)
 end
 
 for _, file in ipairs({ "test_identity", "test_names", "test_merge", "test_foreign", "test_deaths", "test_tooltip", "test_store", "test_wanted", "test_list", "test_share", "test_alerts", "test_friends", "test_markers",
-                       "test_others", "test_adapters", "test_log", "test_demo", "test_maplink" }) do
+                       "test_others", "test_adapters", "test_log", "test_demo", "test_maplink", "test_dishonor" }) do
     dofile(ROOT .. "/tests/" .. file .. ".lua")
 end
 

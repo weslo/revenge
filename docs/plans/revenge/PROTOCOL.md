@@ -47,8 +47,19 @@ full name and GUID (without `Player-`; empty if unknown).
   goes as several `K` (or `R`) with the same id, and the receiver merges them into one kill.
 - `at` and `since` are server time. `map` is the map ID; `x` and `y` are 0 to 1000 (tenths of a
   percent). Receivers name the zone from the map ID in their own language.
-- `flags`: `t` marks a test kill (`/revenge test share`), stored as a test kill and removed by
-  `/revenge test clear`.
+- `flags`: letters, in any order.
+  - `t`: a test kill (`/revenge test share`), stored as a test kill and removed by
+    `/revenge test clear`.
+  - `d`: a dishonorable kill for every killer in this message: each was 10 or more levels above the
+    sender (#51, DEC-041). `h`: for none of them, as far as the sender can tell. Every `K` and `R` has
+    one of the two since the version after v0.7.0. With neither, the sender runs an older Revenge and
+    didn't say.
+  - The sender judges because only their game saw a killer's level as "??". Receivers take the answer as
+    it is. For a live `K` with neither letter they go by the levels, if they know both; for an `R`
+    they don't, since a level they know may not be the one at the kill.
+  - Killers judged differently go in two messages with the same id, the first killer's group first.
+  - v0.2.0 to v0.7.0 accept up to four letters and ignore all but `t`, so they still take these
+    messages in and merge the two into one kill.
 - `class` is the class file name (`ROGUE`); `level` is 1 to 100. Empty fields mean unknown.
 - An incompatible change gets a new prefix (`RVNG2`). Within `RVNG1`, new fields only go at the
   end, and unknown types are dropped.

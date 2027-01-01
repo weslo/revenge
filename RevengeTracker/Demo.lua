@@ -6,7 +6,8 @@
 --     nameplate skull, a row in the list and, on re-targeting, the "is nearby" alert;
 --   - a Wanted mark on them by Mira: "Wanted by Mira";
 --   - a skull near you on the map for each death, in all three colours;
---   - the alert for Mira's death, once, without " (test)".
+--   - the alert for Mira's death, once, without " (test)". She's 12 levels below the target,
+--     so it's a dishonorable kill (#51), and the target gets that mark everywhere.
 --
 -- The made-up players have no GUID, so the game can't say whose they are. Each carries a
 -- demoGroup instead ("guild" or "friend"), which Identity.Group reads. That way it needs
@@ -18,7 +19,7 @@ local _, ns = ...
 
 local Demo = ns.RegisterModule("Demo", {})
 local L = ns.L
-local Identity, Store, Merge = ns.Identity, ns.Store, ns.Merge
+local Identity, Store, Merge, Dishonor = ns.Identity, ns.Store, ns.Merge, ns.Dishonor
 
 -- Each death: whose, how long ago, and where its skull goes from yours (map units, 0..1).
 -- The tooltip lists You first, then the others newest first: Mira, then Tavish.
@@ -35,11 +36,11 @@ local DEATHS = {
 local MARK_AGO = 2 * 86400
 local EDGE = 0.02               -- skulls stay this far inside the map
 
-local function MadeUp(who, target)
+local function MadeUp(who, targetLevel)
     local identity = Identity.Make(who.name, nil)
     identity.demoGroup = who.group
     identity.class = who.class
-    if target.level then identity.level = math.max(1, target.level - who.below) end
+    if targetLevel then identity.level = math.max(1, targetLevel - who.below) end
     return identity
 end
 
@@ -56,13 +57,18 @@ function Demo.Stage(target)
     local mapID, x, y, zone = ns.Deaths.WherePlayerIs()
     local mapped = mapID ~= nil and x ~= nil and y ~= nil
     local now = ns.Now()
+    -- A "??" target is at least this far above you, which is enough to place the others.
+    local level = target.level or (target.levelHidden and me.level and me.level + Dishonor.GAP) or nil
     local alertFor
     ns.Batch(function()
         Store.RemoveDemo()
         for _, death in ipairs(DEATHS) do
+            local victim = death.who == "you" and Identity.Copy(me) or MadeUp(death.who, level)
+            local killer = Identity.Copy(target)
+            killer.dishonorable = Dishonor.Judge(level, victim.level)
             local kill = Merge.SubmitKill({
-                victim = death.who == "you" and Identity.Copy(me) or MadeUp(death.who, target),
-                killers = { Identity.Copy(target) },
+                victim = victim,
+                killers = { killer },
                 at = now - death.ago,
                 precision = "exact",
                 mapID = mapID, x = mapped and Near(x, death.dx) or nil, y = mapped and Near(y, death.dy) or nil,
@@ -74,7 +80,7 @@ function Demo.Stage(target)
             })
             if death.alert then alertFor = kill end
         end
-        Merge.SubmitWanted({ target = Identity.Copy(target), by = MadeUp(MIRA, target), at = now - MARK_AGO,
+        Merge.SubmitWanted({ target = Identity.Copy(target), by = MadeUp(MIRA, level), at = now - MARK_AGO,
                              sources = { demo = true }, own = true, demo = true })
     end)
     ns.Log("demo", "staged on %s, in %s (%s)", target.name, zone or "?", mapped and "with map skulls" or "no position")

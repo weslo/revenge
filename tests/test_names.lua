@@ -71,7 +71,7 @@ test("the tooltip colours each name in its summary and Wanted lines; You stays p
     ns.Demo.Stage(ns.Identity.FromUnit("target"))
     local lines = Mock.Hover("target")
     eq(lines[1]:gsub("^|T[^|]*|t ", ""), "(3) You, |cffffffffMira|r, |cffabd473Tavish|r")
-    eq(lines[2]:gsub("^|T[^|]*|t ", ""), "Wanted by |cffffffffMira|r")
+    eq(lines[3]:gsub("^|T[^|]*|t ", ""), "Wanted by |cffffffffMira|r")
 end)
 
 ---------------------------------------------------------------------------
@@ -188,7 +188,7 @@ test("a guildmate's death just now takes the level and class the game has for th
     eq(kill.victim.class, "MAGE")
     Mock.Advance(1)
     local line = Mock.chat[1]:gsub("^.-: ", "", 1)
-    ok(line:find("|cff40c7ebAnna Bright|r (" .. LevelIn(GREY, 38) .. ") was killed by " .. GORVAK .. " (50) in Duskwood.", 1, true),
+    ok(NoMark(line):find("|cff40c7ebAnna Bright|r (" .. LevelIn(GREY, 38) .. ") was killed by " .. GORVAK .. " (50) in Duskwood.", 1, true),
        line)
 end)
 
@@ -250,9 +250,9 @@ test("the diagnostic log gets names with levels and no colour codes", function()
     Mock.Fire("PLAYER_TARGET_CHANGED")
     Mock.Hover("target")
     local log = table.concat(RevengeTrackerDB.log, "\n")
-    ok(log:find("killed: Mira Thornwood (29) by Gorvak Ashmane (41) in Duskwood", 1, true), "the death alert")
-    ok(log:find("nearby: Gorvak Ashmane (41): (3) You, Mira, Tavish · Wanted by Mira", 1, true), "the nearby alert")
-    ok(log:find("tooltip Gorvak Ashmane: (3) You, Mira, Tavish · Wanted by Mira", 1, true), "the tooltip")
+    ok(log:find("killed: Mira Thornwood (29) by Gorvak Ashmane (41), dishonorable for Gorvak Ashmane in Duskwood", 1, true), "the death alert")
+    ok(log:find("nearby: Gorvak Ashmane (41): (3) You, Mira, Tavish · 1 dishonorable · Wanted by Mira", 1, true), "the nearby alert")
+    ok(log:find("tooltip Gorvak Ashmane: (3) You, Mira, Tavish · 1 dishonorable · Wanted by Mira", 1, true), "the tooltip")
     -- The log turns "|" into a space, so a colour code would show as " cffabd473".
     ok(not log:find("cff%x%x%x%x%x%x"), "no colour codes")
 end)

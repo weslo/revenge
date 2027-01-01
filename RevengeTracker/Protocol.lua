@@ -10,6 +10,13 @@
 --   M  at target targetGuid class level               the sender marked target Wanted
 --   X  at target                                      the sender withdrew that mark
 -- Empty fields mean "unknown". A message with any malformed field is dropped whole.
+--
+-- flags: letters, in any order. Old versions accept ones they don't know, so a new letter is
+-- how a K or R can say more.
+--   t  a test kill
+--   d  each killer in this message was 10+ levels above the sender (Dishonor.lua)
+--   h  none of them was, as far as the sender's Revenge can tell
+-- An older Revenge sends neither d nor h: it didn't judge them.
 local _, ns = ...
 
 local Protocol = ns.RegisterModule("Protocol", {})
@@ -126,8 +133,11 @@ local function DecodeKill(fields, msg)
     end
     if (msg.x == nil) ~= (msg.y == nil) then return nil end
     if msg.x then msg.x, msg.y = msg.x / 1000, msg.y / 1000 end
-    msg.test = msg.flags and msg.flags:find("t", 1, true) and true or nil
+    local flags = msg.flags or ""
+    local function Has(letter) return flags:find(letter, 1, true) ~= nil end
     msg.flags = nil
+    msg.test = Has("t") or nil
+    if Has("d") then msg.dishonorable = true elseif Has("h") then msg.dishonorable = false end
     msg.killers = {}
     for first = 10, #fields, 4 do
         local killer = ReadAll(fields, first, PLAYER, {})
@@ -223,9 +233,25 @@ function Protocol.AsCatchUp(text)
     return text
 end
 
+-- A kill's killers as one or two groups, { flag = "d" or "h", killer, ... }, by whether it
+-- was a dishonorable kill for them. The group of the kill's first killer comes first.
+local function JudgedGroups(kill)
+    local groups, byFlag = {}, {}
+    for _, killer in ipairs(kill.killers or {}) do
+        local flag = killer.dishonorable and "d" or "h"
+        if not byFlag[flag] then
+            byFlag[flag] = { flag = flag }
+            groups[#groups + 1] = byFlag[flag]
+        end
+        table.insert(byFlag[flag], killer)
+    end
+    return groups
+end
+
 -- A kill as messages: kind "K" (live) or "R" (answer). More killers than fit in one
--- message go in further messages with the same id. Returns a list (empty if the kill
--- can't be sent: no usable sender name, or no killer with a full name).
+-- message go in further messages with the same id, and so do killers judged differently,
+-- since flags are for the whole message. Returns a list (empty if the kill can't be sent:
+-- no usable sender name, or no killer with a full name).
 function Protocol.Kill(kind, sender, kill)
     local out = {}
     local header = Header(kind, sender)
@@ -234,26 +260,28 @@ function Protocol.Kill(kind, sender, kill)
     end
     local x, y = Thousandths(kill.x), Thousandths(kill.y)
     if not (x and y) then x, y = nil, nil end
-    for _, field in ipairs({ kill.id, math.floor(kill.at), Clean(Map, kill.mapID), x or "", y or "",
-                             kill.test and "t" or "" }) do
+    for _, field in ipairs({ kill.id, math.floor(kill.at), Clean(Map, kill.mapID), x or "", y or "" }) do
         header[#header + 1] = tostring(field)
     end
-    local base = Join(header)
-    local current, count = base, 0
-    for _, killer in ipairs(kill.killers or {}) do
-        local fields = PlayerFields(killer)
-        if fields then
-            local piece = SEP .. Join(fields)
-            if count > 0 and (count >= Protocol.MAX_KILLERS or #current + #piece > Protocol.MAX_BYTES) then
-                out[#out + 1] = current
-                current, count = base, 0
-            end
-            if #current + #piece <= Protocol.MAX_BYTES then
-                current, count = current .. piece, count + 1
+    local start = Join(header) .. SEP .. (kill.test and "t" or "")
+    for _, group in ipairs(JudgedGroups(kill)) do
+        local base = start .. group.flag
+        local current, count = base, 0
+        for _, killer in ipairs(group) do
+            local fields = PlayerFields(killer)
+            if fields then
+                local piece = SEP .. Join(fields)
+                if count > 0 and (count >= Protocol.MAX_KILLERS or #current + #piece > Protocol.MAX_BYTES) then
+                    out[#out + 1] = current
+                    current, count = base, 0
+                end
+                if #current + #piece <= Protocol.MAX_BYTES then
+                    current, count = current .. piece, count + 1
+                end
             end
         end
+        if count > 0 then out[#out + 1] = current end
     end
-    if count > 0 then out[#out + 1] = current end
     return out
 end
 

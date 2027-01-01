@@ -1,9 +1,11 @@
 -- Tooltip: one line under a recorded enemy's tooltip, e.g.
 --   [skull] (5) You, Mira, Tavish, +1 more
+-- with a second line when some of those kills were dishonorable (Dishonor.lua):
+--   [crossbones] 2 dishonorable kills
 -- and, while the details key is held, one line per recent kill, with the victim's level
 -- then (in the game's level colour, as their killer would have seen it):
 --   You (40) · Hillsbrad Foothills · 2h ago
--- Names are in class colour.
+-- The dishonorable ones start with the mark. Names are in class colour.
 -- A player marked Wanted gets one more line after those:
 --   [skull] Wanted by you, Mira
 local _, ns = ...
@@ -11,7 +13,7 @@ local _, ns = ...
 local Tooltip = ns.RegisterModule("Tooltip", {})
 local L = ns.L
 local Try, AccessibleString = ns.Try, ns.AccessibleString
-local Identity, Store = ns.Identity, ns.Store
+local Identity, Store, Dishonor = ns.Identity, ns.Store, ns.Dishonor
 
 local SKULL = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:0|t "
 local LINE_R, LINE_G, LINE_B = 1, 0.55, 0.43
@@ -111,16 +113,27 @@ function Tooltip.WantedText(marks, colored)
     return L.WANTED_BY:format(NameList(you, others))
 end
 
--- What a player has against them: "(5) You, Mira, +1 more", "Wanted by Mira", or both,
--- joined by " · ". Nil when nothing recent. Names are in class colour when `colored`.
-function Tooltip.Summary(identity, now, colored)
-    local parts = {}
-    local kills = Tooltip.RecentKillsBy(identity, now)
+-- These kills by and marks on a player as one text: "(5) You, Mira, +1 more",
+-- "2 dishonorable", "Wanted by Mira", or what there is of them, joined by " · ". "" when
+-- there's nothing. Names are in class colour, and the count in red, when `colored`. Also
+-- returns how many of the kills were dishonorable.
+function Tooltip.Against(identity, kills, marks, colored)
+    local parts, dishonorable = {}, Dishonor.Count(kills, identity)
     if #kills > 0 then parts[#parts + 1] = Tooltip.SummaryText(kills, colored) end
-    local marks = Tooltip.WantedMarksOn(identity)
+    if dishonorable > 0 then
+        local text = L.DISHONORABLE_COUNT:format(dishonorable)
+        parts[#parts + 1] = colored and Dishonor.InColor(text) or text
+    end
     if #marks > 0 then parts[#parts + 1] = Tooltip.WantedText(marks, colored) end
-    if #parts == 0 then return nil end
-    return table.concat(parts, " · ")
+    return table.concat(parts, " · "), dishonorable
+end
+
+-- What a player has against them right now (Tooltip.Against), or nil when nothing recent.
+function Tooltip.Summary(identity, now, colored)
+    local text, dishonorable = Tooltip.Against(identity, Tooltip.RecentKillsBy(identity, now),
+        Tooltip.WantedMarksOn(identity), colored)
+    if text == "" then return nil end
+    return text, dishonorable
 end
 
 -- The diagnostic log notes the first time each player's tooltip showed Revenge's lines.
@@ -130,7 +143,7 @@ local function LogShown(identity, now)
     local id = identity.guid or identity.key
     if not id or logged[id] or not ns.Diagnostics.On() then return end
     logged[id] = true
-    ns.Log("tooltip", "%s: %s", identity.name, Tooltip.Summary(identity, now))
+    ns.Log("tooltip", "%s: %s", identity.name, (Tooltip.Summary(identity, now)))
 end
 
 local function AddLines(tooltip, unit)
@@ -140,6 +153,12 @@ local function AddLines(tooltip, unit)
     local kills = Tooltip.RecentKillsBy(identity, now)
     if #kills > 0 then
         tooltip:AddLine(SKULL .. Tooltip.SummaryText(kills, true), LINE_R, LINE_G, LINE_B)
+        local dishonorable = Dishonor.Count(kills, identity)
+        if dishonorable > 0 then
+            local color = ns.Colors.dishonorable
+            tooltip:AddLine(Dishonor.ICON .. (dishonorable == 1 and L.DISHONORABLE_KILLS_ONE
+                or L.DISHONORABLE_KILLS_MANY:format(dishonorable)), color[1], color[2], color[3])
+        end
         if DetailsWanted() then
             for i = 1, math.min(#kills, MAX_DETAILS) do
                 local kill = kills[i]
@@ -147,6 +166,10 @@ local function AddLines(tooltip, unit)
                 -- Known only from another addon: say which, in grey (Q-013).
                 local via = ns.Foreign and ns.Foreign.Via(kill)
                 if via then text = text .. VIA_COLOR .. L.VIA:format(via) .. "|r" end
+                -- The mark on the dishonorable ones; the others line up with them.
+                if dishonorable > 0 then
+                    text = (Dishonor.By(kill, identity) and Dishonor.ICON or Dishonor.BLANK) .. text
+                end
                 tooltip:AddLine(text, DETAIL_R, DETAIL_G, DETAIL_B)
             end
             if #kills > MAX_DETAILS then
