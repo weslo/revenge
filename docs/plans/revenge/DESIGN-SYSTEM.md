@@ -15,7 +15,7 @@ Sizes are in the game's UI units, which grow and shrink with the player's UI sca
 
 | Colour | Value | In the code as | Used for | Set in |
 |---|---|---|---|---|
-| Coral | `#ff8c6e` | `1, 0.549, 0.431` | You, and Revenge itself: your map pins, the nameplate skull, the popup's skull or crossed swords, and its title | `ns.Colors.you`, `Core.lua` |
+| Coral | `#ff8c6e` | `1, 0.549, 0.431` | You, and Revenge itself: your map pins, the nameplate skull, the popup's skull, a nearby alert's title and a kill's border | `ns.Colors.you`, `Core.lua` |
 | | | `\|cffff8c6e` | "Revenge" at the start of a chat line | `L.PREFIX`, `Locales/enUS.lua` |
 | | | `1, 0.55, 0.43` | The tooltip's skull lines | `LINE_R, LINE_G, LINE_B`, `Tooltip.lua` |
 | | | `1, 0.55, 0.43` | A name in the settings list when the class isn't known | `NAME_R, NAME_G, NAME_B`, `ListPanel.lua` |
@@ -25,6 +25,10 @@ Sizes are in the game's UI units, which grow and shrink with the player's UI sca
 | Mid grey | `#999999` | `0.6, 0.6, 0.6` | "Right-click to dismiss" on a map pin | `GREY`, `MapPins.lua` |
 | Dark grey | `#888888` | `\|cff888888` | "via Revenge Book"; "Revenge debug:" in chat | `Tooltip.lua`, `Core.lua` |
 | Bright red | `#ff4545` | `1, 0.271, 0.271` | Dishonorable kills: the skull and crossbones, except on the map, and the words | `ns.Colors.dishonorable`, `Core.lua` |
+| Gold | `#ffc84a` | `1, 0.784, 0.290` | The crossed swords | `ICONS`, `Popup.lua` |
+| Dark gold | `#d6a23e` | `0.839, 0.635, 0.243` | The border of a revenge popup | `LOOKS`, `Popup.lua` |
+| Cream | `#ffe9b8` | `1, 0.914, 0.722` | The title of a revenge popup | `LOOKS`, `Popup.lua` |
+| Pale coral | `#ffc4b3` | `1, 0.769, 0.702` | The title of a kill's popup | `LOOKS`, `Popup.lua` |
 | Green | `#8ce68c` | `0.55, 0.9, 0.55` | The list's message when adding or removing worked | `OK_R, OK_G, OK_B`, `ListPanel.lua` |
 | Red | `#ff7366` | `1, 0.45, 0.4` | The list's message when it didn't | `BAD_R, BAD_G, BAD_B`, `ListPanel.lua` |
 | Link yellow | `#ffff00` | `\|cffffff00` | [Show on map] | `MapLink.lua` |
@@ -34,7 +38,9 @@ made in each.
 
 | Background | Value | Set in |
 |---|---|---|
-| Popup | `0.05, 0.05, 0.06` (`#0d0d0f`) at 78% | `Popup.lua` |
+| Popup: killer nearby | `0.05, 0.05, 0.06` (`#0d0d0f`) at 78% | `LOOKS`, `Popup.lua` |
+| Popup: friend or guildmate killed | `0.227, 0.063, 0.047` (`#3a100c`) at 90% | `LOOKS`, `Popup.lua` |
+| Popup: someone got revenge | `0.149, 0.106, 0.031` (`#261b08`) at 90% | `LOOKS`, `Popup.lua` |
 | Behind the settings list | black at 25% | `ListPanel.lua` |
 | Line under each row | white at 6%, 1 high | `ListPanel.lua` |
 
@@ -94,7 +100,7 @@ With "Mark dishonorable kills" off, none of this shows, and the usual skull is u
 ### The crossed swords
 
 Someone got revenge (#49, DEC-042): `Media/Swords.tga`, two crossed swords in the same style, made the same
-way by the same script. They show in that alert's popup only, 24×24 and coral, in the skull's place.
+way by the same script. They show in that alert's popup only, 24×24 and gold, in the skull's place.
 
 ### In tooltips
 
@@ -111,7 +117,7 @@ game or a font addon does with them. The sizes are the game's.
 | Style | The game's size and colour | Revenge uses it for |
 |---|---|---|
 | `GameFontHighlightLarge` | 16, white | The list's title |
-| `GameFontNormal` | 12, gold | The popup's title (made coral); "Add by name"; a name in the list (made coral or class colour) |
+| `GameFontNormal` | 12, gold | The popup's title (coloured by its [look](#popup)); "Add by name"; a name in the list (made coral or class colour) |
 | `GameFontHighlight` | 12, white | What a player did, in the list |
 | `GameFontHighlightSmall` | 10, white | The popup's second line; the list's message (made green or red) and times; the status lines (made light grey) |
 | `GameFontDisable` | 12, grey | The list when it's empty |
@@ -176,13 +182,24 @@ Revenge adds lines to the end of the game's own player tooltip (`Tooltip.lua`):
 
 | | |
 |---|---|
-| Size | 380×46, with square corners and no border |
+| Size | 380×46, with square corners. The border, where there is one, is 2 thick and inside that |
 | Place | Centred, the first one 150 below the top of the screen, 6 between them |
 | How many | 3. A fourth takes the place of the oldest |
 | Time | 4 seconds, then fades over 0.8. A click fades it over 0.15 |
 | Inside | Skull, crossbones or crossed swords centred 22 from the left. Text 44 from the left and 10 from the right edge, 3 between its two lines. Each is one line, cut short if it's too long |
 
-| Alert | First line, in coral | Second line, in white |
+What a popup tells of decides its look (#63, DEC-043):
+
+| Alert | Background | Border | First line | Icon |
+|---|---|---|---|---|
+| Killer nearby | Near-black | None | Coral | Coral skull, or the red crossbones |
+| Friend or guildmate killed | Dark red | Coral | Pale coral | Coral skull, or the red crossbones |
+| Someone got revenge | Dark bronze | Dark gold | Cream | Gold crossed swords |
+
+Names and levels keep their own colours on all three. Revenge's first line is cream because a gold one would
+blend with a rogue's yellow name.
+
+| Alert | First line | Second line, in white |
 |---|---|---|
 | Killer nearby | `Gorvak Ashmane (41) is nearby` | The count, how many were dishonorable, "Wanted by …", or what there is of them |
 | Friend or guildmate killed | `Mira Thornwood (34) was killed by Velka Duskmantle (40)` | The zone; `Duskwood · Dishonorable kill` if it was |
@@ -257,6 +274,7 @@ such as `Revenge Book: listening · 3 this session` and `Kill on Sight: not load
 
 - How much of a revenge alert's title fits in the popup, in the game's own font. In the mock-up's, two long
   names cut off the enemy's level. Chat has the whole line.
+- The popup's three looks, and whether their 2-thick border is even on every side at every UI scale.
 - The game's own sizes and colours here (fonts, level colours) come from its interface source, not
   from a running game.
 - Going by that source, the settings page gives an option's label one line and about 200 of width. A

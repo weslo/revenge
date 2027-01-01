@@ -115,7 +115,7 @@ test("killing a recent killer shows who they had killed, at once, with the sword
     eq(Plain(popups[1].detail.text), "Gorvak has killed you, Tavish, Mira")
     eq(popups[1].icon.texture, SWORDS)
     eq(popups[1].icon.width, 24)
-    eq(table.concat(popups[1].icon.color, " "), "1 0.549 0.431", "in coral")
+    eq(table.concat(popups[1].icon.color, " "), "1 0.784 0.29", "in gold")
     eq(#Mock.sounds, 0, "no sound")
     eq(#ns.Tooltip.RecentKillsBy(Identity(GORVAK), Mock.now), 3, "their kills stay")
     ns.Popup.Show("Gorvak Ashmane is nearby", "(1) You")

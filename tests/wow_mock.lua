@@ -98,6 +98,7 @@ function W:SetVertexColor(r, g, b) self.color = { r, g, b } end
 function W:SetAlpha(alpha) self.alpha = alpha end
 function W:GetAlpha() return self.alpha or 1 end
 function W:SetTexture(texture) self.texture = texture end
+function W:SetColorTexture(r, g, b, a) self.fill = { r, g, b, a or 1 } end
 function W:SetSize(width, height) self.width, self.height = width, height end
 function W:SetParent(parent) self.parent = parent end
 function W:SetPoint(...) self.points = self.points or {} table.insert(self.points, { ... }) end
