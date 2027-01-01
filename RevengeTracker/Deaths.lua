@@ -91,16 +91,10 @@ local function KillersFromRecap(events, newest, outOfCombatFor)
             leftOut = leftOut + 1
         elseif guid and not seen[guid] then
             seen[guid] = true
-            local killer = Identity.Resolve(Identity.Make(AccessibleString(entry.sourceName), guid))
-            -- Their level at the kill (#45): the game's now, ahead of the name cache's, which
-            -- can be from long before. A level the game hides ("??") is left unknown, but
-            -- says they were far above you (Dishonor.lua).
-            local level, class, hidden = Identity.Lookup(guid)
-            if killer then
-                killer.level = level or (not hidden and killer.level) or nil
-                killer.class = killer.class or class
-                killer.dishonorable = hidden
-            end
+            -- With their level at the kill (#45). One the game hides ("??") says they were
+            -- far above you (Dishonor.lua).
+            local killer = Identity.FromGuid(AccessibleString(entry.sourceName), guid)
+            if killer then killer.dishonorable, killer.levelHidden = killer.levelHidden, nil end
             -- Same-faction players (free-for-all areas) aren't grudges.
             if killer and not (myFaction and killer.faction == myFaction) then
                 killers[#killers + 1] = killer

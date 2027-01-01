@@ -9,6 +9,8 @@
 --   names    = { [guid] = { n = "First Last", c = classFile, l = level, g = guild, f = faction, t = seen } },
 --   tombstones = { [killId] = { victim = key, killers = { { key, guid, partial }... }, at = time,
 --                               all = true when the whole kill was dismissed } },
+--   revenges = { ["avenger|enemy"] = time },  -- their GUIDs, or name keys: when that avenger last
+--                                             -- got revenge on that enemy (Avenge.lua)
 --   nextId   = counter,
 --   lastSeen = server time of the last logout (Share.lua: what catch-up asks for),
 --   lastRecap = server time of the killing hit in the last death recap handled (Deaths.lua),
@@ -24,6 +26,9 @@ local KEEP_KILLS_DAYS = 60          -- history kept beyond the display expiry
 local MAX_NAMES = 2000              -- name cache size
 local KEEP_TOMBSTONES_DAYS = 90
 local KEEP_WITHDRAWALS_DAYS = 180
+local MAX_EXPIRY_DAYS = 30
+-- Long enough: every kill recent enough to avenge is newer than a revenge older than this.
+local KEEP_REVENGES_DAYS = MAX_EXPIRY_DAYS
 local MAX_FOREIGN_KILLS = 1000      -- kills known only from other addons; the oldest go first
 local MAX_FOREIGN_MARKS = 500
 
@@ -35,6 +40,7 @@ Store.DEFAULTS = {
     markDishonorable = true,
     alertNearby = true,
     alertFriendKilled = true,
+    alertRevenge = true,
     alertPopup = true,
     alertChat = true,
     alertSound = true,
@@ -50,7 +56,7 @@ Store.DEFAULTS = {
 }
 
 local VALID = {
-    expiryDays = function(v) return type(v) == "number" and v >= 1 and v <= 30 end,
+    expiryDays = function(v) return type(v) == "number" and v >= 1 and v <= MAX_EXPIRY_DAYS end,
     detailsModifier = function(v) return v == "SHIFT" or v == "CTRL" or v == "ALT" or v == "OFF" end,
 }
 
@@ -137,6 +143,9 @@ local function Prune()
     for pair, at in pairs(db.withdrawals) do
         if type(at) ~= "number" or now - at > KEEP_WITHDRAWALS_DAYS * 86400 then db.withdrawals[pair] = nil end
     end
+    for pair, at in pairs(db.revenges) do
+        if type(at) ~= "number" or now - at > KEEP_REVENGES_DAYS * 86400 then db.revenges[pair] = nil end
+    end
     for id, stone in pairs(db.tombstones) do
         if type(stone) ~= "table" or type(stone.at) ~= "number" or type(stone.killers) ~= "table"
             or now - stone.at > KEEP_TOMBSTONES_DAYS * 86400 then
@@ -180,7 +189,7 @@ function Store.Init()
     local db = RevengeTrackerDB
     ns.db = db
     db.version = db.version or SCHEMA_VERSION
-    for _, key in ipairs({ "settings", "kills", "wanted", "withdrawals", "names", "tombstones" }) do
+    for _, key in ipairs({ "settings", "kills", "wanted", "withdrawals", "names", "tombstones", "revenges" }) do
         if type(db[key]) ~= "table" then db[key] = {} end
     end
     db.nextId = type(db.nextId) == "number" and db.nextId or 1
@@ -376,6 +385,15 @@ end
 
 function Store.ClearWithdrawal(pair)
     ns.db.withdrawals[pair] = nil
+end
+
+-- When this avenger last got revenge on this enemy, or nil (Avenge.lua).
+function Store.LastRevenge(pair)
+    return ns.db.revenges[pair]
+end
+
+function Store.SetRevenge(pair, at)
+    ns.db.revenges[pair] = at
 end
 
 -- Whether data known only from other addons shows: not while their use is switched off.

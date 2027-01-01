@@ -10,7 +10,7 @@ local FADE_FOR = 0.8        -- seconds to fade out by itself
 local FADE_CLICKED = 0.15   -- seconds to fade out when clicked
 local WIDTH, HEIGHT, GAP, TOP = 380, 46, 6, -150
 local SLOTS = 3
-local ICON = 24             -- the skull; the crossbones are larger around the same centre
+local ICON = 24             -- the skull and the swords; the crossbones are larger around the same centre
 local ICON_X = 22           -- its centre, from the left edge
 local TEXT_LEFT, TEXT_TOP = 44, -9
 
@@ -69,18 +69,23 @@ local function Build(slot)
     return frame
 end
 
--- The skull, or the crossbones for a dishonorable kill (Dishonor.lua).
-local function DrawIcon(icon, dishonorable)
-    local size = dishonorable and ICON * ns.Dishonor.SCALE or ICON
-    local color = dishonorable and ns.Colors.dishonorable or ns.Colors.you
-    icon:SetSize(size, size)
-    icon:SetTexture(dishonorable and ns.Dishonor.TEXTURE or ns.SKULL_TEXTURE)
-    icon:SetVertexColor(color[1], color[2], color[3])
+-- The usual skull; the crossbones for a dishonorable kill (Dishonor.lua); the swords for
+-- revenge (Avenge.lua).
+local ICONS = {
+    skull = { texture = ns.SKULL_TEXTURE, color = ns.Colors.you, size = ICON },
+    crossbones = { texture = ns.Dishonor.TEXTURE, color = ns.Colors.dishonorable, size = ICON * ns.Dishonor.SCALE },
+    swords = { texture = ns.SWORDS_TEXTURE, color = ns.Colors.you, size = ICON },
+}
+
+local function DrawIcon(texture, icon)
+    texture:SetSize(icon.size, icon.size)
+    texture:SetTexture(icon.texture)
+    texture:SetVertexColor(icon.color[1], icon.color[2], icon.color[3])
 end
 
--- Shows a popup: a title line, an optional detail line, and the crossbones in place of
--- the skull when `dishonorable`.
-function Popup.Show(title, detail, dishonorable)
+-- Shows a popup: a title line, an optional detail line, and one of ICONS by name (the
+-- skull when nil).
+function Popup.Show(title, detail, icon)
     if not (CreateFrame and UIParent) then return end
     local frame, oldest
     for slot = 1, SLOTS do
@@ -92,7 +97,7 @@ function Popup.Show(title, detail, dishonorable)
         if not oldest or frames[slot].age > oldest.age then oldest = frames[slot] end
     end
     frame = frame or oldest
-    DrawIcon(frame.icon, dishonorable)
+    DrawIcon(frame.icon, ICONS[icon or "skull"])
     frame.title:SetText(title)
     frame.detail:SetText(detail or "")
     frame.age, frame.fadeAt = 0, nil

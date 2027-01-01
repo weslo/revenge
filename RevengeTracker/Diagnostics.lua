@@ -4,6 +4,8 @@
 --   - session:  login, the version, the client and every switch; logout
 --   - death:    your death's recap (when you left combat, each hit's age), and the death
 --               recorded, or not recorded and why
+--   - kill:     an enemy player killed by you, or near you by someone else, and whether it
+--               was revenge (Avenge.lua); a recent killer who died in view
 --   - out:      what you shared, hellos and catch-up answers, messages the game refused
 --   - in:       what arrived, by which route and from whom, and what was turned away, and why
 --   - friends:  a friend found running Revenge
@@ -136,9 +138,9 @@ local function SessionLines()
     ns.Log("session", "Revenge %s, client %s (%s); %s, level %s, %s; in a guild: %s; stored: %d deaths (%d from Revenge), %d Wanted marks",
         ns.VERSION, version, build, me and me.name, Try(UnitLevel, "player"), me and me.faction,
         Try(IsInGuild) and "yes" or "no", Count(ns.Store.AllKills()), own, Count(ns.Store.AllWanted()))
-    ns.Log("session", "switches: sharing guild %s, friends %s, Battle.net %s; alerts nearby %s, killed %s, popup %s, chat %s, sound %s; skulls %s, map pins %s, dishonorable marks %s; expiry %s days",
+    ns.Log("session", "switches: sharing guild %s, friends %s, Battle.net %s; alerts nearby %s, killed %s, revenge %s, popup %s, chat %s, sound %s; skulls %s, map pins %s, dishonorable marks %s; expiry %s days",
         Switch("shareGuild"), Switch("shareFriends"), Switch("shareBattleNet"), Switch("alertNearby"),
-        Switch("alertFriendKilled"), Switch("alertPopup"), Switch("alertChat"), Switch("alertSound"),
+        Switch("alertFriendKilled"), Switch("alertRevenge"), Switch("alertPopup"), Switch("alertChat"), Switch("alertSound"),
         Switch("nameplates"), Switch("mapPins"), Switch("markDishonorable"), ns.Store.Setting("expiryDays"))
     ns.Log("session", "other addons %s: Revenge Book %s, Grudgekeeper %s, HeadHunter %s, Kill on Sight %s",
         Switch("otherAddons"), Switch("otherRevengeBook"), Switch("otherGrudgekeeper"), Switch("otherHeadHunter"),

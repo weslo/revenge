@@ -19,7 +19,7 @@ T = 1795700000  # server time of the sample's first line
 # Lines as Revenge writes them (the texts tests/test_log.lua checks).
 LOG = [
     f"{T} session Revenge 0.5.0, client 1.60.1 (70938); Anna Bright, level 40, Alliance; in a guild: yes; stored: 2 deaths (1 from Revenge), 0 Wanted marks",
-    f"{T} session switches: sharing guild on, friends on, Battle.net on; alerts nearby on, killed on, popup on, chat on, sound on; skulls on, map pins on, dishonorable marks on; expiry 7 days",
+    f"{T} session switches: sharing guild on, friends on, Battle.net on; alerts nearby on, killed on, revenge on, popup on, chat on, sound on; skulls on, map pins on, dishonorable marks on; expiry 7 days",
     f"{T + 5} others the module is loaded",
     f"{T + 60} death recap: left combat 1800s before; hits: Gorvak (enemy player) 0s, Defias Bandit 4s",
     f"{T + 60} death recorded: at level 40, killed by Gorvak Ashmane (41) in Duskwood (map 1431, with position), new; 1 messages queued to share",
@@ -33,6 +33,12 @@ LOG = [
     f"{T + 121} skull Gorvak Ashmane: (2) You, Mira",
     f"{T + 130} pins 2 on Duskwood (map 1431)",
     f"{T + 140} others Revenge Book from Tavish by GUILD: 1 of 1 taken: Tavish Reed's death by Orin in Barrens: new, live",
+    f"{T + 141} kill Gorvak Ashmane, killing blow by you: revenge for 2 kills",
+    f"{T + 141} alert revenge: Anna Bright on Gorvak Ashmane, who killed you, Mira (popup, chat)",
+    f"{T + 141} out your revenge on Gorvak Ashmane: 1 messages queued to guild",
+    f"{T + 142} kill Shazra Vex, killing blow by someone else: theirs to tell",
+    f"{T + 142} kill Shazra Vex, a recent killer, died in view",
+    f"{T + 143} in Mira Thornwood killed Shazra Vex, by guild: revenge for 1 kills",
     f"{T + 150} in dropped a whisper from Stranger, who isn't an online friend",
     f"{T + 155} out sending waits: in an instance; 2 messages waiting",
     f"{T + 160} error Tooltip error: boom",
@@ -105,7 +111,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(found[("V-003", "your open-world deaths recorded")], 1)
         self.assertEqual(found[("V-003", "deaths not recorded, and why")], 1)
         self.assertEqual(found[("-", "death recaps, with each hit's age (#50)")], 1)
-        self.assertEqual(found[("V-006", "your own data sent to the guild")], 1)
+        self.assertEqual(found[("V-006", "your own data sent to the guild")], 2)
         self.assertEqual(found[("V-006", "guildmates' Revenge data received")], 1)
         self.assertEqual(found[("V-006", "catch-up: hellos and answers")], 1)
         self.assertEqual(found[("V-007", "friends' data received")], 0, "a dropped whisper isn't evidence")
@@ -113,13 +119,18 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(found[("V-009", "nameplate skulls")], 1)
         self.assertEqual(found[("V-010", "killer nearby alerts")], 1)
         self.assertEqual(found[("V-011", "map pins shown")], 1)
-        self.assertEqual(found[("V-013", "alerts shown as a popup")], 2)
+        self.assertEqual(found[("V-013", "alerts shown as a popup")], 3)
         self.assertEqual(found[("V-015", "Revenge Book reports")], 1)
         self.assertEqual(found[("V-016", "Grudgekeeper reports")], 0)
         self.assertEqual(found[("V-019", "the module, breakers and summaries")], 1)
         self.assertEqual(found[("V-022", "map links clicked on death alerts")], 1)
         self.assertEqual(found[("V-025", "your own deaths in chat")], 1)
         self.assertEqual(found[("V-027", "dishonorable kills")], 1, "the switches' line isn't evidence")
+        self.assertEqual(found[("V-028", "enemy players you killed, and what came of it")], 1)
+        self.assertEqual(found[("V-028", "enemy players killed near you by someone else")], 1)
+        self.assertEqual(found[("V-028", "recent killers who died in view")], 1)
+        self.assertEqual(found[("V-028", "others' kills told to you")], 1, "a death's line isn't evidence")
+        self.assertEqual(found[("V-028", "revenge alerts")], 1)
         self.assertEqual(found[("-", "messages turned away")], 1)
         self.assertEqual(found[("-", "sending held back (combat, an instance, the chat lockdown)")], 1)
         self.assertEqual(found[("-", "errors Revenge caught")], 1)
@@ -142,7 +153,7 @@ class ReviewTests(unittest.TestCase):
         text = review_log.review(self.path)
         self.assertIn("death    recorded: at level 40, killed by Gorvak Ashmane (41)", text)
         self.assertEqual(text.count("-" * 72), 2, "a rule before each session")
-        self.assertIn("log: 20 lines", text)
+        self.assertIn("log: 26 lines", text)
         self.assertIn("  V-008  friend or guildmate killed alerts: 1", text)
         self.assertIn("alert killed: Mira Thornwood (32) by Gorvak Ashmane (41)", text, "the newest example")
         self.assertIn("deaths stored: 2 (1 from Revenge itself)", text)

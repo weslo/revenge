@@ -1,7 +1,7 @@
--- Share: your own deaths and Wanted marks go to guildmates and friends running Revenge,
--- and theirs come in through the same merge as your own. Protocol.lua encodes the
--- messages, Friends.lua knows which friends to reach and how, and
--- docs/plans/revenge/PROTOCOL.md has the rules. In short:
+-- Share: your own deaths, Wanted marks and revenge go to guildmates and friends running
+-- Revenge, and theirs come in through the same merge as your own (revenge through
+-- Avenge.lua). Protocol.lua encodes the messages, Friends.lua knows which friends to reach
+-- and how, and docs/plans/revenge/PROTOCOL.md has the rules. In short:
 --   - everyone sends only their own data, so nothing travels second-hand;
 --   - the guild channel; whispers to in-game friends; Battle.net game data to
 --     Battle.net friends on WoW: Forever and your faction. Each has its own switch;
@@ -30,6 +30,7 @@ local WITHDRAWAL_AGE = 30 * 86400
 
 -- Receiving
 local MAX_AGE, MAX_FUTURE = 30 * 86400, 300
+local NEWS_AGE = 900                -- revenge older than this isn't news; senders drop it at QUEUE_TTL
 local RATE_WINDOW, PER_SENDER, IN_ALL = 600, 80, 400
 local MARKS_PER_ADDER = 50
 local MAX_SENDER = 80               -- bytes in a sender's name as the game gives it
@@ -71,9 +72,11 @@ local function Names(identities) return ns.Diagnostics.Names(identities) end
 -- The send queue: up to BURST at once, then PER_SECOND; waits out combat,
 -- instances and the game's chat lockdown; backs off when throttled. A message that
 -- waits over QUEUE_TTL is dropped, but for hellos and your own data the time spent
--- waiting out a hold doesn't count (#34): they go once it ends.
+-- waiting out a hold doesn't count (#34): they go once it ends. Your revenge is only news
+-- while it's fresh, so for that it does count.
 ---------------------------------------------------------------------------
 local queue, pumpScheduled = {}, false
+local pumpSerial = 0             -- the newest scheduled try; any older one does nothing
 local tokens, refilledAt = BURST, nil
 local holdSince                  -- ns.Now() when sending began to wait out a hold, or nil
 local RESULT = (Enum and Enum.SendAddonMessageResult) or {}
@@ -143,7 +146,19 @@ local Pump
 local function Schedule(delay)
     if pumpScheduled then return end
     pumpScheduled = true
-    ns.After(delay, Pump)
+    pumpSerial = pumpSerial + 1
+    local serial = pumpSerial
+    ns.After(delay, function()
+        if serial == pumpSerial then Pump() end
+    end)
+end
+
+-- Combat is over, and it may be what sending waited for: try now rather than up to
+-- HOLD_RETRY later, so a kill of yours is still news.
+local function OnCombatOver()
+    if not holdSince then return end
+    pumpScheduled = false
+    Schedule(0)
 end
 
 Pump = function()
@@ -205,7 +220,7 @@ local function Enqueue(text, route, opts)
     Schedule(0)
     return true
 end
-local KEEP = { keep = true }
+local KEEP, NEWS = { keep = true }, {}
 
 function Share.QueueLength()
     return #queue
@@ -225,13 +240,13 @@ local function Routes()
 end
 
 -- Sends texts to every route. Returns how many messages were queued. what: what they
--- are, for the diagnostic log.
-local function Broadcast(texts, what)
+-- are, for the diagnostic log. opts: KEEP (the default), or NEWS, which a long hold drops.
+local function Broadcast(texts, what, opts)
     local queued, reached = 0, {}
     for _, route in ipairs(Routes()) do
         reached[#reached + 1] = RouteText(route)
         for _, text in ipairs(texts) do
-            if Enqueue(text, route, KEEP) then queued = queued + 1 end
+            if Enqueue(text, route, opts or KEEP) then queued = queued + 1 end
         end
     end
     if #reached == 0 then
@@ -265,6 +280,13 @@ function Share.OwnWithdrawal(target, at)
     if not (target and Me()) then return 0 end
     return Broadcast({ Protocol.Withdrawal(Me(), target.name or target.key, at) },
         ("taking back your mark on %s"):format(tostring(target.name or target.key)))
+end
+
+-- You killed `target`, a recent killer, at `at` (Avenge.lua). It isn't stored to be sent
+-- again, so no catch-up answer has it.
+function Share.OwnRevenge(target, at)
+    if not (target and Me()) then return 0 end
+    return Broadcast({ Protocol.Revenge(Me(), target, at) }, ("your revenge on %s"):format(tostring(target.name)), NEWS)
 end
 
 ---------------------------------------------------------------------------
@@ -511,7 +533,21 @@ local function OnWithdrawal(msg, now, route)
     ns.Log("in", "%s: %s marks removed", what, removed)
 end
 
-local handlers = { K = OnKill, R = OnKill, M = OnWanted, X = OnWithdrawal }
+-- Someone just killed `target`. Whether that's revenge, this client tells from the kills it
+-- knows (Avenge.lua).
+local function OnRevenge(msg, now, route)
+    local what = ("%s killed %s, by %s"):format(tostring(msg.name), tostring(msg.target.name), RouteText(route))
+    if msg.at > now + MAX_FUTURE then return ns.Log("in", "%s: dropped, its time is in the future", what) end
+    if now - msg.at > NEWS_AGE then return ns.Log("in", "%s: dropped, it isn't news any more", what) end
+    -- As for a death, the message says nothing of the sender's level or class: the game does.
+    local avenger, target = Player(msg), Player(msg.target)
+    avenger.level, avenger.class = Identity.Lookup(avenger.guid)
+    target.levelHidden = msg.target.levelHidden
+    local _, outcome = ns.Avenge.Submit(avenger, Identity.Resolve(target, true), msg.at)
+    ns.Log("in", "%s: %s", what, outcome)
+end
+
+local handlers = { K = OnKill, R = OnKill, M = OnWanted, X = OnWithdrawal, V = OnRevenge }
 
 -- A message from `sender` (the name the game gave) that came by `route`.
 local rateLogged = {}         -- sender key -> when "sending too much" was last logged
@@ -579,6 +615,7 @@ function Share:OnLogin()
     Try(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
     ns.On("CHAT_MSG_ADDON", OnAddonMessage)
     ns.On("BN_CHAT_MSG_ADDON", OnBattleNetMessage)
+    ns.On("PLAYER_REGEN_ENABLED", OnCombatOver)
     ns.On("PLAYER_GUILD_UPDATE", function(unit)
         if unit == nil or unit == "player" then ScheduleGuildHello() end
     end)

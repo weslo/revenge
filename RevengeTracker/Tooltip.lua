@@ -77,8 +77,8 @@ local function First(identity, colored)
     return colored and Identity.ShortText(identity) or Identity.ShortName(identity)
 end
 
--- "(5) You, Mira, Tavish, +1 more": You first, then the others newest first.
-function Tooltip.SummaryText(kills, colored)
+-- Who these kills were on, each once: you first, as `yourName`, then the others newest first.
+local function VictimNames(kills, yourName, colored)
     local seen, others, you = {}, {}, nil
     for _, kill in ipairs(kills) do
         local victim = kill.victim
@@ -86,13 +86,23 @@ function Tooltip.SummaryText(kills, colored)
         if key and not seen[key] then
             seen[key] = true
             if Identity.IsSelf(victim) then
-                you = L.YOU
+                you = yourName
             else
                 others[#others + 1] = First(victim, colored)
             end
         end
     end
-    return ("(%d) %s"):format(#kills, NameList(you, others))
+    return NameList(you, others)
+end
+
+-- "(5) You, Mira, Tavish, +1 more"
+function Tooltip.SummaryText(kills, colored)
+    return ("(%d) %s"):format(#kills, VictimNames(kills, L.YOU, colored))
+end
+
+-- "you, Mira, Tavish, +1 more", to end a sentence with (Alerts.Revenge).
+function Tooltip.VictimsText(kills, colored)
+    return VictimNames(kills, L.YOU_LOWER, colored)
 end
 
 -- "Wanted by you, Mira": you first, then the other adders newest first.

@@ -15,7 +15,7 @@ body{margin:0;font-variant-numeric:lining-nums}
 a{color:#8fb8ff}a:hover{color:#b8d2ff}
 </style>
 </helmet>
-<div style="width: 960px; height: 1745px; box-sizing: border-box; padding: 40px 48px; background: #15181c; font-family: Inter, system-ui, sans-serif; color: #e6e9ed; display: flex; flex-direction: column; gap: 24px">
+<div style="width: 960px; height: 1780px; box-sizing: border-box; padding: 40px 48px; background: #15181c; font-family: Inter, system-ui, sans-serif; color: #e6e9ed; display: flex; flex-direction: column; gap: 24px">
   <div style="display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-size: 22px; font-weight: 600; color: #f2f4f6">Plain settings: Options › AddOns › Revenge</h1>
     <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #a3acb6">Built from the game&#39;s own settings controls, in one scrolling column. <code style="color: #d6dbe1">/revenge</code> opens it. Try the controls: they work.</p>
@@ -40,12 +40,13 @@ a{color:#8fb8ff}a:hover{color:#b8d2ff}
       <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Show kills on the world map</span><input type="checkbox" checked="{{mapPins}}" onChange="{{ toggle.mapPins }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
       <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Mark dishonorable kills</span><input type="checkbox" checked="{{markDishonorable}}" onChange="{{ toggle.markDishonorable }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
       <h2 style="box-sizing: border-box; height: 45px; margin: 0; padding: 16px 0 0 7px; font-size: 19px; line-height: 20px; font-weight: 500; color: #ffffff">Sharing</h2>
-      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Share my deaths and wanted players with my guild</span><input type="checkbox" checked="{{shareGuild}}" onChange="{{ toggle.shareGuild }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
-      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">…with in-game friends</span><input type="checkbox" checked="{{shareFriends}}" onChange="{{ toggle.shareFriends }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
-      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">…with Battle.net friends</span><input type="checkbox" checked="{{shareBattleNet}}" onChange="{{ toggle.shareBattleNet }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Share with my guild</span><input type="checkbox" checked="{{shareGuild}}" onChange="{{ toggle.shareGuild }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Share with in-game friends</span><input type="checkbox" checked="{{shareFriends}}" onChange="{{ toggle.shareFriends }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Share with Battle.net friends</span><input type="checkbox" checked="{{shareBattleNet}}" onChange="{{ toggle.shareBattleNet }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
       <h2 style="box-sizing: border-box; height: 45px; margin: 0; padding: 16px 0 0 7px; font-size: 19px; line-height: 20px; font-weight: 500; color: #ffffff">Alerts</h2>
       <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">When a recent killer comes into view</span><input type="checkbox" checked="{{alertNearby}}" onChange="{{ toggle.alertNearby }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
       <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">When an enemy kills a friend or guildmate</span><input type="checkbox" checked="{{alertFriendKilled}}" onChange="{{ toggle.alertFriendKilled }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
+      <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">When someone gets revenge on a recent killer</span><input type="checkbox" checked="{{alertRevenge}}" onChange="{{ toggle.alertRevenge }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
       <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Show alerts as a small popup (silent, fades quickly)</span><input type="checkbox" checked="{{alertPopup}}" onChange="{{ toggle.alertPopup }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
       <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Show alerts in chat</span><input type="checkbox" checked="{{alertChat}}" onChange="{{ toggle.alertChat }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
       <label style="display: flex; align-items: center; height: 26px; color: #ffd100"><span style="width: 363px; padding-left: 37px; box-sizing: border-box">Sound when a killer comes into view</span><input type="checkbox" checked="{{alertSound}}" onChange="{{ toggle.alertSound }}" style="width: 20px; height: 20px; margin: 0; accent-color: #e8c25a"></label>
@@ -96,7 +97,7 @@ a{color:#8fb8ff}a:hover{color:#b8d2ff}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":1745}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":1780}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -107,7 +108,7 @@ class Component extends DCLogic {
     return {
       expiryDays: 7, detailsModifier: 'SHIFT', nameplates: true, mapPins: true, markDishonorable: true,
       shareGuild: true, shareFriends: true, shareBattleNet: true,
-      alertNearby: true, alertFriendKilled: true, alertPopup: true, alertChat: true, alertSound: true,
+      alertNearby: true, alertFriendKilled: true, alertRevenge: true, alertPopup: true, alertChat: true, alertSound: true,
       otherAddons: true, otherRevengeBook: true, otherGrudgekeeper: true, otherHeadHunter: true, otherKillOnSight: true,
       diagnosticLog: false
     };

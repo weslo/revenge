@@ -86,11 +86,13 @@ part that matters. `/revenge demo clear` removes it all afterwards.
 5. **Friend killed:** the popup a second after `/revenge demo`, "Mira Thornwood (29) was killed
    by …" with the zone and "Dishonorable kill" below. Her level is 12 below your target's, in the game's
    grey or green. Type `/revenge demo` again for another go.
-6. **Nameplate:** the red skull and crossbones beside the player's nameplate. For the usual skull,
+6. **Got revenge:** the popup about 6 seconds after `/revenge demo`, once Mira's has faded: crossed swords
+   and "Tavish Reed … got revenge on …!", with who your target has killed below.
+7. **Nameplate:** the red skull and crossbones beside the player's nameplate. For the usual skull,
    switch off "Mark dishonorable kills".
-7. **World map:** open the map of the zone you're in: three skulls near you, coral for yours,
+8. **World map:** open the map of the zone you're in: three skulls near you, coral for yours,
    yellow for a guildmate's (Mira's, with crossbones) and blue for a friend's. Hover one for who and when.
-8. **Settings:** Options › AddOns › Revenge, with the player in the list of recent killers.
+9. **Settings:** Options › AddOns › Revenge, with the player in the list of recent killers.
 
 ## Description
 
@@ -108,7 +110,7 @@ item of that list in a paragraph, which drops each item's text below its bullet.
 - 💀 **Tooltips:** hover an enemy to see who they've killed lately. Hold **Shift** for where and when.
 - 🤝 **Sharing:** guildmates and friends who run Revenge see your killers, and you see theirs.
 - 🎯 **Wanted:** mark a player with `/revenge add First Last`. Your guild and friends see it on their tooltip.
-- 🔔 **Alerts:** a quiet popup when a killer or Wanted player shows up, or when a friend gets killed.
+- 🔔 **Alerts:** a quiet popup when a killer or Wanted player shows up, when a friend gets killed, or when one of you gets revenge.
 - 🗺️ **Map:** skulls where you and your friends died.
 - ☠️ **Nameplates:** a small skull next to recent killers.
 - 🧩 **Other addons:** also reads Revenge Book, Grudgekeeper, HeadHunter and Kill on Sight.
@@ -117,7 +119,7 @@ Only open-world deaths count, not dungeons, raids or battlegrounds.
 
 ### 🔒 What it shares
 
-Only your own deaths and the players you mark Wanted, and only with your guild and friends. You can turn each kind of sharing off.
+Only your own deaths, the players you mark Wanted and the killers you take revenge on, and only with your guild and friends. You can turn each kind of sharing off.
 
 ### ⚙️ Settings
 

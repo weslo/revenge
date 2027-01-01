@@ -275,6 +275,19 @@ function Identity.Lookup(guid)
     return level, class
 end
 
+-- A player by GUID, with the level they have right now: the game's, ahead of the name
+-- cache's, which can be from long before (#45). A level the game hides ("??") is left
+-- unknown, and says so in levelHidden. `name` is what the caller has, if anything.
+function Identity.FromGuid(name, guid)
+    local identity = Identity.Resolve(Identity.Make(name, guid))
+    if not identity then return nil end
+    local level, class, hidden = Identity.Lookup(guid)
+    identity.level = level or (not hidden and identity.level) or nil
+    identity.class = identity.class or class
+    identity.levelHidden = hidden
+    return identity
+end
+
 ---------------------------------------------------------------------------
 -- How a player shows (#44, #45, #46): the name in class colour, then the level
 ---------------------------------------------------------------------------
@@ -345,6 +358,13 @@ end
 -- line's own colour.
 function Identity.NameText(identity)
     return WithLevel(Identity.InClassColor(identity, identity.name or "?"), Identity.LevelText(identity))
+end
+
+-- The same, with the level in the game's colour for it as a player of level `fromLevel`
+-- sees it: an enemy's, as whoever killed them did.
+function Identity.SeenText(identity, fromLevel)
+    return WithLevel(Identity.InClassColor(identity, identity.name or "?"), Identity.LevelText(identity),
+        Identity.LevelColorCode(fromLevel, identity.level))
 end
 
 -- The first name in class colour, as in "(5) You, Mira, Tavish".

@@ -1,9 +1,12 @@
--- Alerts (REQ-008, REQ-009, REQ-019, REQ-038): two optional alerts, both on by default.
+-- Alerts (REQ-008, REQ-009, REQ-019, REQ-038, REQ-040): three optional alerts, all on by
+-- default.
 --   - Killer nearby: a recent killer or a Wanted player shows up on a nameplate, as your
 --     target or under the mouse. At most once every 5 minutes per player, open world only.
 --     The players who just killed you wait until you're alive again (#53).
 --   - Friend or guildmate killed: their death was just shared (not a catch-up answer).
 --     Once per death.
+--   - Revenge: you, a friend or a guildmate killed a recent killer (Avenge.lua), with who
+--     that enemy had killed. Never with a sound.
 -- Each shows as the small popup (Popup.lua) and/or a chat line. The sound is for the
 -- killer-nearby chat line and can be switched off. Your own death to enemy players is a
 -- chat line only, naming them all. A death's chat line ends with a [Show on map] link to
@@ -28,12 +31,12 @@ local yourDeath                 -- the kill you're dead from, until you're alive
 
 local function Setting(key) return Store.Setting(key) == true end
 
--- Shows an alert, with the dishonorable mark as the popup's icon or the usual skull.
--- Returns how it showed ("popup, chat, sound"), for the diagnostic log.
-local function Show(title, detail, chat, sound, dishonorable)
+-- Shows an alert, with the popup's icon (Popup.lua): the usual skull when nil. Returns how
+-- it showed ("popup, chat, sound"), for the diagnostic log.
+local function Show(title, detail, chat, sound, icon)
     local how = {}
     if Setting("alertPopup") and ns.Popup then
-        how[#how + 1] = ns.Try(ns.Popup.Show, title, detail, dishonorable) and "popup" or "popup failed"
+        how[#how + 1] = ns.Try(ns.Popup.Show, title, detail, icon) and "popup" or "popup failed"
     end
     if Setting("alertChat") then
         ns.Print(chat)
@@ -89,7 +92,7 @@ function Alerts.Seen(identity)
     lastNearby[id] = now
     local name = Identity.NameText(identity)
     local how = Show(L.ALERT_NEARBY:format(name), summary, L.ALERT_NEARBY_CHAT:format(name, summary), true,
-        dishonorable > 0)
+        dishonorable > 0 and "crossbones")
     ns.Log("alert", "nearby: %s: %s (%s)", Identity.LogName(identity), (ns.Tooltip.Summary(identity, now)), how)
     return true
 end
@@ -144,12 +147,37 @@ function Alerts.FriendKilled(kill)
         if dishonorable then
             detail = (zone and zone .. " · " or "") .. Dishonor.InColor(L.DISHONORABLE_KILL)
         end
-        local how = Show(title, detail, chat, false, dishonorable)
+        local how = Show(title, detail, chat, false, dishonorable and "crossbones")
         if linked then how = how:gsub("chat", "chat with a map link", 1) end
         ns.Log("alert", "killed: %s by %s%s in %s%s (%s)", Identity.LogName(kill.victim),
             Identity.KillersText(kill.killers, MAX_KILLER_NAMES, true), Dishonor.LogText(kill.killers), zone or "?",
             kill.demo and ", the demo" or kill.test and ", a test" or "", how)
     end)
+end
+
+-- `avenger` (you, or someone whose Revenge just said so) killed `enemy`, who recently killed
+-- the victims of `kills`, newest first (Avenge.lua). The enemy's level is coloured as the
+-- avenger saw it. Yours shows at once. Anyone else's waits as a death does, so a death just
+-- before it is told first.
+function Alerts.Revenge(avenger, enemy, kills)
+    if not Setting("alertRevenge") then return end
+    local yours = Identity.IsSelf(avenger)
+    local function Tell()
+        local who = yours and L.YOU or Identity.NameText(avenger)
+        local whom = Identity.SeenText(enemy, avenger.level)
+        local killed = L.ALERT_REVENGE_DETAIL:format(Identity.ShortText(enemy), ns.Tooltip.VictimsText(kills, true))
+        -- On test kills alone it says so, as their own alert does.
+        local test, demo = true, false
+        for _, kill in ipairs(kills) do
+            test, demo = test and kill.test, demo or kill.demo
+        end
+        local suffix = test and not demo and L.ALERT_TEST or ""
+        local how = Show(L.ALERT_REVENGE:format(who, whom) .. suffix, killed,
+            L.ALERT_REVENGE_CHAT:format(who, whom, killed) .. suffix, false, "swords")
+        ns.Log("alert", "revenge: %s on %s, who killed %s%s (%s)", Identity.LogName(avenger), Identity.LogName(enemy),
+            ns.Tooltip.VictimsText(kills), demo and ", the demo" or test and ", a test" or "", how)
+    end
+    if yours then Tell() else ns.After(KILLED_DELAY, Tell) end
 end
 
 local function Check(unit)

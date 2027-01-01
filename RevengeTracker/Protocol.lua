@@ -9,14 +9,17 @@
 --   R  (as K)                                         the same, in an answer to a hello
 --   M  at target targetGuid class level               the sender marked target Wanted
 --   X  at target                                      the sender withdrew that mark
+--   V  at target targetGuid class level flags         the sender just killed target (vengeance)
 -- Empty fields mean "unknown". A message with any malformed field is dropped whole.
 --
 -- flags: letters, in any order. Old versions accept ones they don't know, so a new letter is
--- how a K or R can say more.
+-- how a K, R or V can say more. On a K or R:
 --   t  a test kill
 --   d  each killer in this message was 10+ levels above the sender (Dishonor.lua)
 --   h  none of them was, as far as the sender's Revenge can tell
 -- An older Revenge sends neither d nor h: it didn't judge them.
+-- On a V:
+--   u  the game showed the sender the target's level as "??"
 local _, ns = ...
 
 local Protocol = ns.RegisterModule("Protocol", {})
@@ -165,6 +168,17 @@ function decoders.X(fields, msg)
     return msg
 end
 
+function decoders.V(fields, msg)
+    if #fields ~= 9 then return nil end
+    msg.target = {}
+    if not ReadAll(fields, 4, { { "at", Time } }, msg) then return nil end
+    if not ReadAll(fields, 5, PLAYER, msg.target) then return nil end
+    if not ReadAll(fields, 9, { { "flags", Flags, true } }, msg) then return nil end
+    msg.target.levelHidden = (msg.flags or ""):find("u", 1, true) ~= nil or nil
+    msg.flags = nil
+    return msg
+end
+
 -- A message as a table ({ type, name, guid, ... }), or nil if it isn't one of ours.
 function Protocol.Decode(text)
     if type(text) ~= "string" or text == "" or #text > Protocol.MAX_BYTES or text:find("[%z\1-\8\10-\31|]") then
@@ -285,14 +299,25 @@ function Protocol.Kill(kind, sender, kill)
     return out
 end
 
-function Protocol.Wanted(sender, mark)
-    local fields = Header("M", sender)
-    local target = PlayerFields(mark.target)
-    if not (fields and target) then return nil end
-    fields[#fields + 1] = tostring(math.floor(mark.at))
-    for _, field in ipairs(target) do fields[#fields + 1] = field end
+-- A message of `kind` about one player at one time, or nil when it can't be sent: no usable
+-- name for either, or too long.
+local function AboutPlayer(kind, sender, target, at, ...)
+    local fields, player = Header(kind, sender), PlayerFields(target)
+    if not (fields and player) then return nil end
+    fields[#fields + 1] = tostring(math.floor(at))
+    for _, field in ipairs(player) do fields[#fields + 1] = field end
+    for _, field in ipairs({ ... }) do fields[#fields + 1] = field end
     local text = Join(fields)
     return #text <= Protocol.MAX_BYTES and text or nil
+end
+
+function Protocol.Wanted(sender, mark)
+    return AboutPlayer("M", sender, mark.target, mark.at)
+end
+
+-- The sender killed target, who recently killed one of theirs (Avenge.lua).
+function Protocol.Revenge(sender, target, at)
+    return AboutPlayer("V", sender, target, at, target.levelHidden and "u" or "")
 end
 
 -- targetName: the target's name, or their name key when that's all that's left.
