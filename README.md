@@ -69,6 +69,7 @@ CurseForge app can install and update it too.
   ([listing notes](docs/curseforge/listing.md)).
 
 - What it will do: [requirements](docs/plans/revenge/REQUIREMENTS.md)
+- How it looks and words things: [design system](docs/plans/revenge/DESIGN-SYSTEM.md) and [mock-ups](docs/plans/revenge/mockup/README.md)
 - Build order and progress: [implementation matrix](docs/plans/revenge/IMPLEMENTATION-MATRIX.md)
 - Reading other PvP addons' shared data: [other addons](docs/plans/revenge/OTHER-ADDONS.md)
 - How Revenge shares with guildmates: [protocol](docs/plans/revenge/PROTOCOL.md)
