@@ -1,6 +1,6 @@
 # Revenge changelog
 
-## Unreleased
+## v0.8.0
 
 - When you, a friend or a guildmate kills an enemy who recently killed one of you, everyone running
   Revenge hears about it: "Tavish Brightforge (47) got revenge on Gorvak Ashmane (41)! Gorvak has killed
