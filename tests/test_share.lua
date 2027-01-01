@@ -288,7 +288,7 @@ test("test kills stay with you unless you share them on purpose", function()
     local sent = Sent()
     eq(#sent, 1)
     ok(Mock.chat[#Mock.chat]:find("sent it to guildmates", 1, true), Mock.chat[#Mock.chat])
-    ok(sent[1].text:find("\tt\tGorvak Ashmane\t", 1, true), "flagged as a test: " .. sent[1].text)
+    ok(sent[1].text:find("\tth\tGorvak Ashmane\t", 1, true), "flagged as a test: " .. sent[1].text)
 
     LoadAs(MIRA)
     Deliver(sent, "Anna")

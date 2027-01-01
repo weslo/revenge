@@ -199,6 +199,7 @@ CHECKS = [
     ("V-019", "the module, breakers and summaries", "others", _has("module", "paused", "last 10 minutes")),
     ("V-022", "map links clicked on death alerts", "alert", lambda t: t.startswith("map link")),
     ("V-025", "your own deaths in chat", "alert", lambda t: t.startswith("your death")),
+    ("V-027", "dishonorable kills", None, _has("dishonorable for ")),
     ("-", "messages turned away", "in", lambda t: t.startswith("dropped")),
     ("-", "messages the game refused or that never went", "out", _has("refused", "dropped")),
     ("-", "sending held back (combat, an instance, the chat lockdown)", "out",

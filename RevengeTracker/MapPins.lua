@@ -1,6 +1,7 @@
 -- MapPins (REQ-010, REQ-020): a skull on the world map where each recent death
 -- happened, coloured by whose death it was (you, a friend, a guildmate). Hover for who
--- and when; right-click for "Dismiss kill", which removes that kill everywhere.
+-- and when; right-click for "Dismiss kill", which removes that kill everywhere. A
+-- dishonorable kill (Dishonor.lua) has the skull and crossbones, in those same colours.
 --
 -- Built the way the game's own map pins are (Blizzard_MapCanvas): a data provider on
 -- WorldMapFrame, and pins from the RevengeTrackerKillPinTemplate in Templates.xml.
@@ -11,13 +12,14 @@ local _, ns = ...
 
 local MapPins = ns.RegisterModule("MapPins", {})
 local L = ns.L
-local Identity, Store = ns.Identity, ns.Store
+local Identity, Store, Dishonor = ns.Identity, ns.Store, ns.Dishonor
 local Try = ns.Try
 
 local TEMPLATE = "RevengeTrackerKillPinTemplate"
 local MAX_PINS = 100
 local MAX_KILLER_NAMES = 3
 local GREY = { 0.6, 0.6, 0.6 }
+local SIZE = 20                  -- the template's, for the skull
 
 local provider
 local refreshAfterCombat = false
@@ -61,6 +63,10 @@ function MapPins.TooltipLines(kill, now)
     else
         lines[#lines + 1] = { ago, 1, 1, 1 }
     end
+    if Dishonor.Any(kill) then
+        local red = ns.Colors.dishonorable
+        lines[#lines + 1] = { L.DISHONORABLE_KILL, red[1], red[2], red[3] }
+    end
     lines[#lines + 1] = { L.PIN_DISMISS_HINT, GREY[1], GREY[2], GREY[3] }
     return lines
 end
@@ -97,6 +103,11 @@ local function DefinePinMixin()
     function Pin:OnAcquired(kill)
         self.kill = kill
         local color = ColorOf(kill)
+        -- Set each time: the map reuses its pins.
+        local dishonorable = Dishonor.Any(kill)
+        local size = dishonorable and SIZE * Dishonor.SCALE or SIZE
+        self:SetSize(size, size)
+        self.Icon:SetTexture(dishonorable and Dishonor.TEXTURE or ns.SKULL_TEXTURE)
         self.Icon:SetVertexColor(color[1], color[2], color[3])
     end
 

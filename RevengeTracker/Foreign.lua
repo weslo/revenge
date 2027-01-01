@@ -191,6 +191,11 @@ local function SubmitOne(raw, sourceId, sender, channel, now, noting)
             local level, class = Identity.Lookup(kill.victim.guid)
             kill.victim.level, kill.victim.class = level, kill.victim.class or class
         end
+        -- Only then are the levels surely the ones at the kill (Dishonor.lua): a saved list,
+        -- for one, has each enemy's latest.
+        for _, killer in ipairs(live and kill.killers or {}) do
+            killer.dishonorable = ns.Dishonor.Judge(killer.level, kill.victim.level)
+        end
         local what = noting and ("%s's death by %s in %s"):format(tostring(kill.victim.name),
             ns.Diagnostics.Names(kill.killers), tostring(kill.zone or "?")) or "a death"
         local stored, new = ns.Merge.SubmitKill(kill)

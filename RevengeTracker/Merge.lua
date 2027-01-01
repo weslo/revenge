@@ -8,6 +8,8 @@
 --     own = true when Revenge itself (you or another Revenge user) reported it,
 --     test = true for /revenge test kills,
 --     demo = true for what /revenge demo staged (Demo.lua; those are test kills too),
+--     and each killer has dishonorable = true or false once judged against the victim's
+--              level, nil when that can't be told (Dishonor.lua),
 --     origin = "victim key#their kill id" on a report shared by another Revenge user;
 --              a stored kill keeps them all in origins = { [origin] = true } }
 --
@@ -114,7 +116,7 @@ end
 -- Copies the fields of `from` into `into` where `into` has none, or where `from`
 -- is Revenge's own and `into` isn't.
 local function Fill(into, from, fromWins)
-    for _, field in ipairs({ "name", "key", "guid", "class", "level", "guild", "faction" }) do
+    for _, field in ipairs({ "name", "key", "guid", "class", "level", "guild", "faction", "dishonorable" }) do
         if from[field] ~= nil and (into[field] == nil or fromWins) then into[field] = from[field] end
     end
     if into.partial and not from.partial and from.name then into.partial = nil end
@@ -168,7 +170,13 @@ function Merge.SubmitKill(report)
     end
     -- Levels in a death are the ones its players had then (#45), so none is filled in.
     Identity.Resolve(report.victim, true)
-    for _, killer in ipairs(report.killers) do Identity.Resolve(killer, true) end
+    for _, killer in ipairs(report.killers) do
+        Identity.Resolve(killer, true)
+        -- Revenge's own reports have the levels at the kill; Foreign.lua judges the others.
+        if report.own and killer.dishonorable == nil then
+            killer.dishonorable = ns.Dishonor.Judge(killer.level, report.victim.level)
+        end
+    end
     if ApplyTombstones(report) then return nil end
     for _, kill in ipairs(ns.Store.KillsByVictim(report.victim.key)) do
         if not Apart(kill, report) and (SameOrigin(kill, report)

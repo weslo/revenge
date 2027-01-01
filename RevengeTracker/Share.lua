@@ -454,6 +454,7 @@ local function OnKill(msg, now, route)
     for _, fields in ipairs(msg.killers) do
         local killer = Player(fields)
         if not Identity.IsSelf(killer) then
+            killer.dishonorable = msg.dishonorable   -- judged by the victim's own client
             killers[#killers + 1] = killer
             Learn(killer, now)
         end
@@ -469,8 +470,8 @@ local function OnKill(msg, now, route)
         return ns.Log("in", "%s's death by %s (%s): not taken, dismissed earlier", msg.name, RouteText(route), live)
     end
     local at = msg.type == "K" and ("at level %s, "):format(tostring(victim.level or "?")) or ""
-    ns.Log("in", "%s's death by %s (%s): %skilled by %s in %s%s, %s", msg.name, RouteText(route), live, at,
-        Names(killers), tostring(kill.zone or "?"), msg.test and " (a test)" or "", new and "new" or "already known")
+    ns.Log("in", "%s's death by %s (%s): %skilled by %s%s in %s%s, %s", msg.name, RouteText(route), live, at,
+        Names(killers), ns.Dishonor.LogText(killers), tostring(kill.zone or "?"), msg.test and " (a test)" or "", new and "new" or "already known")
     -- A death just now (not a catch-up answer) alerts once.
     if new and msg.type == "K" then ns.Try(ns.Alerts and ns.Alerts.FriendKilled, kill) end
 end

@@ -1,5 +1,6 @@
 -- Nameplates (REQ-007): a small skull beside the nameplate of a recent killer or a
--- Wanted player. Revenge never touches the plate itself: the skull is its own frame,
+-- Wanted player, or a red skull and crossbones when one of those kills was dishonorable
+-- (Dishonor.lua). Revenge never touches the plate itself: the skull is its own frame,
 -- parented to the base plate the game hands out (C_NamePlate.GetNamePlateForUnit), so
 -- it sits beside the game's plate or a nameplate addon's alike and follows its scale
 -- and fade. Open world only; a hidden identity, a forbidden plate or any error means
@@ -7,7 +8,7 @@
 local _, ns = ...
 
 local Nameplates = ns.RegisterModule("Nameplates", {})
-local Identity, Store, Tooltip = ns.Identity, ns.Store, ns.Tooltip
+local Identity, Store, Tooltip, Dishonor = ns.Identity, ns.Store, ns.Tooltip, ns.Dishonor
 local Try = ns.Try
 
 local SIZE = 16
@@ -32,20 +33,27 @@ local function Acquire()
     local mark = table.remove(free)
     if mark then return mark end
     mark = CreateFrame("Frame")
-    mark:SetSize(SIZE, SIZE)
     mark:EnableMouse(false)
     mark.icon = mark:CreateTexture(nil, "ARTWORK")
     mark.icon:SetAllPoints()
-    mark.icon:SetTexture(ns.SKULL_TEXTURE)
-    local color = ns.Colors.you
-    mark.icon:SetVertexColor(color[1], color[2], color[3])
     return mark
 end
 
--- Whether this player gets the skull: a recent kill, or a Wanted mark you can see.
+-- The usual skull, or the crossbones. Set each time: skull frames are reused.
+local function Draw(mark, dishonorable)
+    local size = dishonorable and SIZE * Dishonor.SCALE or SIZE
+    local color = dishonorable and ns.Colors.dishonorable or ns.Colors.you
+    mark:SetSize(size, size)
+    mark.icon:SetTexture(dishonorable and Dishonor.TEXTURE or ns.SKULL_TEXTURE)
+    mark.icon:SetVertexColor(color[1], color[2], color[3])
+end
+
+-- Whether this player gets a skull (a recent kill, or a Wanted mark you can see), and
+-- whether it's the crossbones.
 function Nameplates.Marked(identity, now)
-    if not identity or Identity.IsSelf(identity) then return false end
-    return #Tooltip.RecentKillsBy(identity, now) > 0 or #Tooltip.WantedMarksOn(identity) > 0
+    if not identity or Identity.IsSelf(identity) then return false, false end
+    local kills = Tooltip.RecentKillsBy(identity, now)
+    return #kills > 0 or #Tooltip.WantedMarksOn(identity) > 0, Dishonor.Count(kills, identity) > 0
 end
 
 local function Plate(unit)
@@ -63,16 +71,18 @@ local function LogSkull(identity, now)
     local id = identity.guid or identity.key
     if not id or logged[id] or not ns.Diagnostics.On() then return end
     logged[id] = true
-    ns.Log("skull", "%s: %s", identity.name, Tooltip.Summary(identity, now))
+    ns.Log("skull", "%s: %s", identity.name, (Tooltip.Summary(identity, now)))
 end
 
 local function Update(unit)
     if Store.Setting("nameplates") ~= true or Try(IsInInstance) then return Release(unit) end
     local plate = Plate(unit)
     local identity, now = Identity.FromUnit(unit), ns.Now()
-    if not (plate and Nameplates.Marked(identity, now)) then return Release(unit) end
+    local marked, dishonorable = Nameplates.Marked(identity, now)
+    if not (plate and marked) then return Release(unit) end
     local mark = marks[unit] or Acquire()
     marks[unit] = mark
+    Draw(mark, dishonorable)
     mark:SetParent(plate)
     mark:ClearAllPoints()
     mark:SetPoint("RIGHT", plate, "LEFT", -GAP, 0)

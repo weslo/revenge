@@ -11,6 +11,7 @@ Locales\enUS.lua
 Core.lua
 Store.lua
 Identity.lua
+Dishonor.lua
 Merge.lua
 Protocol.lua
 Foreign.lua

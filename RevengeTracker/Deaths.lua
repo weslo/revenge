@@ -35,12 +35,6 @@ local function IsOpenWorld()
     return not inInstance
 end
 
-local function Copy(identity)
-    local copy = {}
-    for key, value in pairs(identity) do copy[key] = value end
-    return copy
-end
-
 local function WherePlayerIs()
     local mapID = AccessibleNumber(Try(C_Map.GetBestMapForUnit, "player"))
     local x, y
@@ -99,11 +93,13 @@ local function KillersFromRecap(events, newest, outOfCombatFor)
             seen[guid] = true
             local killer = Identity.Resolve(Identity.Make(AccessibleString(entry.sourceName), guid))
             -- Their level at the kill (#45): the game's now, ahead of the name cache's, which
-            -- can be from long before. A level the game hides ("??") is left unknown.
+            -- can be from long before. A level the game hides ("??") is left unknown, but
+            -- says they were far above you (Dishonor.lua).
             local level, class, hidden = Identity.Lookup(guid)
             if killer then
                 killer.level = level or (not hidden and killer.level) or nil
                 killer.class = killer.class or class
+                killer.dishonorable = hidden
             end
             -- Same-faction players (free-for-all areas) aren't grudges.
             if killer and not (myFaction and killer.faction == myFaction) then
@@ -180,8 +176,8 @@ local function TryRecord(serial, attempt, diedAt, where, outOfCombatFor)
     -- Shared when new, and again when it added to a record of this death from another
     -- addon: the guild and friends get every killer (they merge it by its id).
     local sent = (new or grew) and ns.Try(ns.Share and ns.Share.OwnKill, kill) or 0
-    ns.Log("death", "recorded: at level %s, killed by %s in %s (map %s, %s), %s; %d messages queued to share",
-        tostring(me.level or "?"), ns.Diagnostics.Names(killers), where.zone, where.mapID, where.x and "with position" or "no position",
+    ns.Log("death", "recorded: at level %s, killed by %s%s in %s (map %s, %s), %s; %d messages queued to share",
+        tostring(me.level or "?"), ns.Diagnostics.Names(killers), ns.Dishonor.LogText(kill.killers), where.zone, where.mapID, where.x and "with position" or "no position",
         new and "new" or grew and "added to one already known" or "merged with one already known", sent)
     ns.Try(ns.Alerts and ns.Alerts.OwnDeath, kill, new or grew)
 end
@@ -203,9 +199,11 @@ function Deaths.RecordTestKill(killer, share)
     local me = Identity.SelfNow()
     if not me then return 0 end
     local mapID, x, y, zone = WherePlayerIs()
+    local judged = Identity.Copy(killer)
+    judged.dishonorable = killer.levelHidden
     local kill = ns.Merge.SubmitKill({
         victim = me,
-        killers = { Copy(killer) },
+        killers = { judged },
         at = ns.Now(),
         precision = "exact",
         mapID = mapID, x = x, y = y, zone = zone,

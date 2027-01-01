@@ -32,6 +32,7 @@ Store.DEFAULTS = {
     detailsModifier = "SHIFT",      -- SHIFT, CTRL, ALT or OFF
     nameplates = true,
     mapPins = true,
+    markDishonorable = true,
     alertNearby = true,
     alertFriendKilled = true,
     alertPopup = true,

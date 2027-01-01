@@ -133,7 +133,7 @@ test("the settings page follows the mock-up: Kills, Sharing, Alerts, the list, o
         kinds[i] = item.kind == "header" and ("# " .. item.data.name) or item.kind or item.template
     end
     eq(table.concat(kinds, ", "), table.concat({
-        "# Kills", "slider", "dropdown", "checkbox", "checkbox",
+        "# Kills", "slider", "dropdown", "checkbox", "checkbox", "checkbox",
         "# Sharing", "checkbox", "checkbox", "checkbox",
         "# Alerts", "checkbox", "checkbox", "checkbox", "checkbox", "checkbox",
         "RevengeTrackerListTemplate",
@@ -223,5 +223,5 @@ test("if the list can't be built, the rest of the settings page still is", funct
     Settings.CreateElementInitializer = original
     ok(loaded, tostring(err))
     ok(Mock.registeredCategory, "category registered")
-    eq(#Mock.page, 23, "everything but the list and the other addons' status lines")
+    eq(#Mock.page, 24, "everything but the list and the other addons' status lines")
 end)

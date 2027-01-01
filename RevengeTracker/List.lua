@@ -22,9 +22,9 @@ local function ClassName(classFile)
 end
 List.ClassName = ClassName  -- "Rogue", for a map pin's single killer (MapPins.lua)
 
--- "Level 41 Rogue", "Rogue", "Level 41" or "Not seen yet"
+-- "Level 41 Rogue", "Level ?? Rogue", "Rogue", "Level 41" or "Not seen yet"
 local function WhoText(identity)
-    local level, class = identity.level, identity.class
+    local level, class = Identity.LevelText(identity), identity.class
     if level and class then return L.WHO_LEVEL_CLASS:format(level, ClassName(class)) end
     if class then return ClassName(class) end
     if level then return L.WHO_LEVEL:format(level) end
@@ -57,6 +57,8 @@ function List.Rows(now)
             for _, field in ipairs({ "guid", "class", "level", "guild", "faction" }) do
                 if known[field] == nil then known[field] = identity[field] end
             end
+            -- So a level that only a "??" kill knows something about shows as that.
+            known.dishonorable = known.dishonorable or identity.dishonorable
         end
         if id then byId[id] = row end
         return row
@@ -90,15 +92,15 @@ function List.Rows(now)
     return rows
 end
 
--- What a row shows: { name, who, what, when, row }. Names are in class colour (#44).
+-- What a row shows: { name, who, what, when, row }. Names are in class colour (#44), with
+-- the mark before the name of a player with dishonorable kills (#51).
 function List.Describe(row, now)
-    local parts = {}
-    if #row.kills > 0 then parts[#parts + 1] = ns.Tooltip.SummaryText(row.kills, true) end
-    if #row.marks > 0 then parts[#parts + 1] = ns.Tooltip.WantedText(row.marks, true) end
+    local what, dishonorable = ns.Tooltip.Against(row.identity, row.kills, row.marks, true)
     return {
-        name = Identity.InClassColor(row.identity, row.identity.name or "?"),
+        name = (dishonorable > 0 and ns.Dishonor.ICON or "")
+            .. Identity.InClassColor(row.identity, row.identity.name or "?"),
         who = WhoText(row.identity),
-        what = table.concat(parts, " · "),
+        what = what,
         when = ns.Ago((now or ns.Now()) - row.latest),
         row = row,
     }

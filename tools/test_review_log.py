@@ -19,13 +19,13 @@ T = 1795700000  # server time of the sample's first line
 # Lines as Revenge writes them (the texts tests/test_log.lua checks).
 LOG = [
     f"{T} session Revenge 0.5.0, client 1.60.1 (70938); Anna Bright, level 40, Alliance; in a guild: yes; stored: 2 deaths (1 from Revenge), 0 Wanted marks",
-    f"{T} session switches: sharing guild on, friends on, Battle.net on; alerts nearby on, killed on, popup on, chat on, sound on; skulls on, map pins on; expiry 7 days",
+    f"{T} session switches: sharing guild on, friends on, Battle.net on; alerts nearby on, killed on, popup on, chat on, sound on; skulls on, map pins on, dishonorable marks on; expiry 7 days",
     f"{T + 5} others the module is loaded",
     f"{T + 60} death recap: left combat 1800s before; hits: Gorvak (enemy player) 0s, Defias Bandit 4s",
     f"{T + 60} death recorded: at level 40, killed by Gorvak Ashmane (41) in Duskwood (map 1431, with position), new; 1 messages queued to share",
     f"{T + 60} out your death: 1 messages queued to guild",
     f"{T + 60} alert your death: by Gorvak Ashmane (41) in Duskwood (chat with a map link)",
-    f"{T + 90} in Mira Thornwood's death by guild (live): at level 32, killed by Gorvak Ashmane (41) in Duskwood, new",
+    f"{T + 90} in Mira Thornwood's death by guild (live): at level 32, killed by Gorvak Ashmane (45), dishonorable for Gorvak Ashmane in Duskwood, new",
     f"{T + 91} alert killed: Mira Thornwood (32) by Gorvak Ashmane (41) in Duskwood (popup, chat)",
     f"{T + 92} alert map link: Mira Thornwood's death, map 1431 (42.0, 61.0), followed",
     f"{T + 95} in hello from Mira Thornwood by guild, asking since 1d ago",
@@ -119,6 +119,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(found[("V-019", "the module, breakers and summaries")], 1)
         self.assertEqual(found[("V-022", "map links clicked on death alerts")], 1)
         self.assertEqual(found[("V-025", "your own deaths in chat")], 1)
+        self.assertEqual(found[("V-027", "dishonorable kills")], 1, "the switches' line isn't evidence")
         self.assertEqual(found[("-", "messages turned away")], 1)
         self.assertEqual(found[("-", "sending held back (combat, an instance, the chat lockdown)")], 1)
         self.assertEqual(found[("-", "errors Revenge caught")], 1)
